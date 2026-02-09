@@ -33,9 +33,10 @@ const generateImageFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // Using Imagen 3 as it's widely available, but still may require a billed project
+      // Using the correct Imagen 4 model ID as per documentation.
+      // Note: This model usually requires a billed Google Cloud project.
       const { media } = await ai.generate({
-        model: 'googleai/imagen-3.0-generate-001',
+        model: 'googleai/imagen-4.0-fast-generate-001',
         prompt: `Professional fitness photography style: ${input.prompt}. Inspirational, dynamic lighting, high resolution, fitness aesthetic.`,
       });
 
@@ -47,14 +48,22 @@ const generateImageFlow = ai.defineFlow(
         imageUrl: media.url,
       };
     } catch (error: any) {
-      console.error('Image generation error:', error);
+      console.error('Image generation error details:', error);
       
-      // Provide a more descriptive error if it's a known billing issue
-      if (error.message?.includes('billed users') || error.status === 400) {
+      const errorMessage = error.message || '';
+      const isBillingError = errorMessage.includes('billed users') || 
+                             errorMessage.includes('400') || 
+                             error.status === 400;
+
+      if (isBillingError) {
         throw new Error('Image generation (Imagen) currently requires a Google Cloud project with billing enabled. Please check your Firebase/Google Cloud console.');
       }
       
-      throw new Error(error.message || 'Image generation failed');
+      if (errorMessage.includes('404') || error.status === 404) {
+        throw new Error('The image generation model is currently unavailable. Please try again later or check your API configuration.');
+      }
+      
+      throw new Error(errorMessage || 'Image generation failed');
     }
   }
 );

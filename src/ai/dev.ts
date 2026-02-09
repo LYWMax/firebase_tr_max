@@ -3,3 +3,4 @@ config();
 
 import '@/ai/flows/chatbot-answers-fitness-questions.ts';
 import '@/ai/flows/chatbot-analyzes-uploaded-images.ts';
+import '@/ai/flows/generate-image.ts';

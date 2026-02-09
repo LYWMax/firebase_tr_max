@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -6,26 +5,37 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageSquare, Image as ImageIcon, Send, User, Bot, Upload, Loader2, X } from "lucide-react";
+import { 
+  MessageSquare, 
+  Image as ImageIcon, 
+  Send, 
+  User, 
+  Bot, 
+  Upload, 
+  Loader2, 
+  X,
+  Sparkles
+} from "lucide-react";
 import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitness-questions";
 import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
+import { generateImage } from "@/ai/flows/generate-image";
 import { cn } from "@/lib/utils";
 
 type Message = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  type?: 'text' | 'image';
+  type?: 'text' | 'image' | 'generated';
   imagePreview?: string;
 };
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([
-    { id: '1', role: 'assistant', content: "Hi! I'm your Fitness Buddy. How can I help you today? You can ask me about workouts, nutrition, or upload a photo of your meal/form for analysis!" }
+    { id: '1', role: 'assistant', content: "Hi! I'm your Fitness Buddy. How can I help you today? You can ask me about workouts, nutrition, or upload a photo! You can also click the sparkles to generate a fitness inspiration image." }
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -41,7 +51,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isTyping]);
+  }, [messages, isTyping, isGenerating]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -51,6 +61,45 @@ export default function ChatPage() {
         setSelectedImage(reader.result as string);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleGenerateImage = async () => {
+    if (!input.trim()) {
+      alert("Please describe the image you want to generate in the text field.");
+      return;
+    }
+
+    const userMsg: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: `Generate image: ${input}`,
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    const promptText = input;
+    setInput('');
+    setIsGenerating(true);
+
+    try {
+      const result = await generateImage({ prompt: promptText });
+      
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: `Here is the inspiration I generated for: "${promptText}"`,
+        type: 'generated',
+        imagePreview: result.imageUrl
+      }]);
+    } catch (error) {
+      console.error(error);
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: "I couldn't generate that image right now. Please try a different description."
+      }]);
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -66,6 +115,7 @@ export default function ChatPage() {
     };
 
     setMessages(prev => [...prev, userMsg]);
+    const currentInput = input;
     setInput('');
     setIsTyping(true);
 
@@ -75,12 +125,12 @@ export default function ChatPage() {
       if (selectedImage) {
         const result = await analyzeImage({
           imageDataUri: selectedImage,
-          additionalInstructions: input
+          additionalInstructions: currentInput
         });
         response = { answer: result.feedback };
         setSelectedImage(null);
       } else {
-        const result = await chatbotAnswersFitnessQuestions({ question: input });
+        const result = await chatbotAnswersFitnessQuestions({ question: currentInput });
         response = { answer: result.answer };
       }
 
@@ -130,30 +180,37 @@ export default function ChatPage() {
                   </div>
                   <div className="space-y-2">
                     {msg.imagePreview && (
-                      <div className="relative w-48 h-48 rounded-xl overflow-hidden shadow-sm border">
-                        <img src={msg.imagePreview} alt="Uploaded content" className="object-cover w-full h-full" />
+                      <div className={cn(
+                        "relative rounded-xl overflow-hidden shadow-sm border",
+                        msg.type === 'generated' ? "w-full aspect-square md:w-80 md:h-80" : "w-48 h-48"
+                      )}>
+                        <img src={msg.imagePreview} alt="Content" className="object-cover w-full h-full" />
                       </div>
                     )}
-                    <div className={cn(
-                      "p-3 rounded-2xl shadow-sm",
-                      msg.role === 'user' 
-                        ? "bg-accent/10 border border-accent/20 rounded-tr-none text-right" 
-                        : "bg-white border border-primary/10 rounded-tl-none"
-                    )}>
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                    </div>
+                    {msg.content && (
+                      <div className={cn(
+                        "p-3 rounded-2xl shadow-sm",
+                        msg.role === 'user' 
+                          ? "bg-accent/10 border border-accent/20 rounded-tr-none text-right" 
+                          : "bg-white border border-primary/10 rounded-tl-none"
+                      )}>
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
             ))}
-            {isTyping && (
+            {(isTyping || isGenerating) && (
               <div className="flex gap-3 justify-start items-center">
                  <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
                     <Bot className="h-4 w-4" />
                   </div>
                   <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-primary/10 flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-xs text-muted-foreground">Buddy is thinking...</span>
+                    <span className="text-xs text-muted-foreground">
+                      {isGenerating ? "Buddy is painting..." : "Buddy is thinking..."}
+                    </span>
                   </div>
               </div>
             )}
@@ -181,29 +238,41 @@ export default function ChatPage() {
               accept="image/*"
               onChange={handleImageSelect}
             />
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="shrink-0 h-10 w-10 border-primary/20 hover:bg-primary/5"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <ImageIcon className="h-5 w-5 text-primary" />
-            </Button>
+            <div className="flex gap-1 shrink-0">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-10 w-10 border-primary/20 hover:bg-primary/5"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImageIcon className="h-5 w-5 text-primary" />
+              </Button>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-10 w-10 border-accent/20 hover:bg-accent/5"
+                onClick={handleGenerateImage}
+                disabled={isGenerating || isTyping}
+                title="Generate Inspiration Image"
+              >
+                <Sparkles className="h-5 w-5 text-accent" />
+              </Button>
+            </div>
             <div className="relative flex-1">
               <Input
-                placeholder={selectedImage ? "Describe this image..." : "Ask me anything about fitness..."}
+                placeholder={selectedImage ? "Describe this image..." : "Ask buddy or describe an image..."}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 className="pr-10 bg-secondary/30 border-none focus-visible:ring-primary h-10"
               />
             </div>
-            <Button onClick={handleSend} disabled={isTyping || (!input.trim() && !selectedImage)} className="h-10">
+            <Button onClick={handleSend} disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} className="h-10">
               <Send className="h-4 w-4" />
             </Button>
           </div>
           <p className="text-[10px] text-muted-foreground mt-2 text-center">
-            AI can make mistakes. Always consult a professional for medical advice.
+            AI can make mistakes. Images take a few seconds to generate.
           </p>
         </div>
       </Card>

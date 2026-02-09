@@ -14,22 +14,25 @@ import {
   Upload, 
   Loader2, 
   X,
-  Sparkles
+  Sparkles,
+  AlertCircle
 } from "lucide-react";
 import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitness-questions";
 import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
 import { generateImage } from "@/ai/flows/generate-image";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 type Message = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  type?: 'text' | 'image' | 'generated';
+  type?: 'text' | 'image' | 'generated' | 'error';
   imagePreview?: string;
 };
 
 export default function ChatPage() {
+  const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([
     { id: '1', role: 'assistant', content: "Hi! I'm your Fitness Buddy. How can I help you today? You can ask me about workouts, nutrition, or upload a photo! You can also click the sparkles to generate a fitness inspiration image." }
   ]);
@@ -66,7 +69,11 @@ export default function ChatPage() {
 
   const handleGenerateImage = async () => {
     if (!input.trim()) {
-      alert("Please describe the image you want to generate in the text field.");
+      toast({
+        title: "Prompt Required",
+        description: "Please describe the image you want to generate in the text field first.",
+        variant: "destructive"
+      });
       return;
     }
 
@@ -91,13 +98,20 @@ export default function ChatPage() {
         type: 'generated',
         imagePreview: result.imageUrl
       }]);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: "I couldn't generate that image right now. Please try a different description."
+        type: 'error',
+        content: error.message || "I couldn't generate that image right now. Please try a different description."
       }]);
+      
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Could not generate image.",
+        variant: "destructive"
+      });
     } finally {
       setIsGenerating(false);
     }
@@ -139,12 +153,13 @@ export default function ChatPage() {
         role: 'assistant',
         content: response.answer || "I'm sorry, I couldn't process that request."
       }]);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: "Oops! Something went wrong. Please try again later."
+        type: 'error',
+        content: "Oops! Something went wrong. " + (error.message || "Please try again later.")
       }]);
     } finally {
       setIsTyping(false);
@@ -158,7 +173,7 @@ export default function ChatPage() {
           <Bot className="h-6 w-6 text-primary" />
         </div>
         <div>
-          <h1 className="text-xl font-bold font-headline">Fitness Assistant</h1>
+          <h1 className="text-xl font-bold font-headline text-primary">Fitness Assistant</h1>
           <p className="text-xs text-muted-foreground">Expert guidance on training and nutrition</p>
         </div>
       </div>
@@ -173,7 +188,7 @@ export default function ChatPage() {
                   msg.role === 'user' ? "flex-row-reverse" : "flex-row"
                 )}>
                   <div className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
+                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm",
                     msg.role === 'user' ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
                   )}>
                     {msg.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
@@ -181,7 +196,7 @@ export default function ChatPage() {
                   <div className="space-y-2">
                     {msg.imagePreview && (
                       <div className={cn(
-                        "relative rounded-xl overflow-hidden shadow-sm border",
+                        "relative rounded-xl overflow-hidden shadow-md border-2 border-white",
                         msg.type === 'generated' ? "w-full aspect-square md:w-80 md:h-80" : "w-48 h-48"
                       )}>
                         <img src={msg.imagePreview} alt="Content" className="object-cover w-full h-full" />
@@ -189,11 +204,14 @@ export default function ChatPage() {
                     )}
                     {msg.content && (
                       <div className={cn(
-                        "p-3 rounded-2xl shadow-sm",
+                        "p-4 rounded-2xl shadow-sm",
                         msg.role === 'user' 
-                          ? "bg-accent/10 border border-accent/20 rounded-tr-none text-right" 
-                          : "bg-white border border-primary/10 rounded-tl-none"
+                          ? "bg-accent/10 border border-accent/20 rounded-tr-none" 
+                          : msg.type === 'error'
+                            ? "bg-destructive/10 border border-destructive/20 text-destructive rounded-tl-none flex items-start gap-2"
+                            : "bg-white border border-primary/10 rounded-tl-none"
                       )}>
+                        {msg.type === 'error' && <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />}
                         <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                       </div>
                     )}
@@ -206,9 +224,9 @@ export default function ChatPage() {
                  <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
                     <Bot className="h-4 w-4" />
                   </div>
-                  <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-primary/10 flex items-center gap-2">
+                  <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-primary/10 flex items-center gap-2 shadow-sm">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground font-medium">
                       {isGenerating ? "Buddy is painting..." : "Buddy is thinking..."}
                     </span>
                   </div>
@@ -217,13 +235,13 @@ export default function ChatPage() {
           </div>
         </ScrollArea>
 
-        <div className="p-4 border-t bg-white">
+        <div className="p-4 border-t bg-white/80 backdrop-blur-md">
           {selectedImage && (
             <div className="mb-4 relative inline-block">
-              <img src={selectedImage} alt="Selected" className="h-20 w-20 object-cover rounded-lg border shadow-sm" />
+              <img src={selectedImage} alt="Selected" className="h-20 w-20 object-cover rounded-lg border-2 border-primary/20 shadow-md" />
               <button 
                 onClick={() => setSelectedImage(null)}
-                className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow-md"
+                className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow-md hover:bg-destructive/90 transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -242,7 +260,7 @@ export default function ChatPage() {
               <Button 
                 variant="outline" 
                 size="icon" 
-                className="h-10 w-10 border-primary/20 hover:bg-primary/5"
+                className="h-10 w-10 border-primary/20 hover:bg-primary/5 hover:border-primary/40 rounded-xl"
                 onClick={() => fileInputRef.current?.click()}
               >
                 <ImageIcon className="h-5 w-5 text-primary" />
@@ -250,7 +268,7 @@ export default function ChatPage() {
               <Button 
                 variant="outline" 
                 size="icon" 
-                className="h-10 w-10 border-accent/20 hover:bg-accent/5"
+                className="h-10 w-10 border-accent/20 hover:bg-accent/5 hover:border-accent/40 rounded-xl"
                 onClick={handleGenerateImage}
                 disabled={isGenerating || isTyping}
                 title="Generate Inspiration Image"
@@ -264,15 +282,15 @@ export default function ChatPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                className="pr-10 bg-secondary/30 border-none focus-visible:ring-primary h-10"
+                className="pr-10 bg-secondary/30 border-none focus-visible:ring-primary h-10 rounded-xl"
               />
             </div>
-            <Button onClick={handleSend} disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} className="h-10">
+            <Button onClick={handleSend} disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} className="h-10 px-4 rounded-xl shadow-lg shadow-primary/20">
               <Send className="h-4 w-4" />
             </Button>
           </div>
           <p className="text-[10px] text-muted-foreground mt-2 text-center">
-            AI can make mistakes. Images take a few seconds to generate.
+            AI can make mistakes. Note: Image generation (Imagen) requires a billed Google Cloud project.
           </p>
         </div>
       </Card>

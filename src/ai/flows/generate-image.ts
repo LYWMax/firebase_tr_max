@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview This file contains the Genkit flow for generating inspirational fitness images using Imagen 4.
+ * @fileOverview This file contains the Genkit flow for generating inspirational fitness images using Imagen.
  *
  * - generateImage - A function that handles the image generation process.
  * - GenerateImageInput - The input type for the generateImage function.
@@ -32,18 +32,29 @@ const generateImageFlow = ai.defineFlow(
     outputSchema: GenerateImageOutputSchema,
   },
   async (input) => {
-    // We use the Imagen 4 model for high-quality text-to-image generation
-    const { media } = await ai.generate({
-      model: 'googleai/imagen-4.0-fast-generate-001',
-      prompt: `Professional fitness photography style: ${input.prompt}. Inspirational, dynamic lighting, high resolution.`,
-    });
+    try {
+      // Using Imagen 3 as it's widely available, but still may require a billed project
+      const { media } = await ai.generate({
+        model: 'googleai/imagen-3.0-generate-001',
+        prompt: `Professional fitness photography style: ${input.prompt}. Inspirational, dynamic lighting, high resolution, fitness aesthetic.`,
+      });
 
-    if (!media || !media.url) {
-      throw new Error('Image generation failed: No media returned');
+      if (!media || !media.url) {
+        throw new Error('No media returned from generation');
+      }
+
+      return {
+        imageUrl: media.url,
+      };
+    } catch (error: any) {
+      console.error('Image generation error:', error);
+      
+      // Provide a more descriptive error if it's a known billing issue
+      if (error.message?.includes('billed users') || error.status === 400) {
+        throw new Error('Image generation (Imagen) currently requires a Google Cloud project with billing enabled. Please check your Firebase/Google Cloud console.');
+      }
+      
+      throw new Error(error.message || 'Image generation failed');
     }
-
-    return {
-      imageUrl: media.url,
-    };
   }
 );

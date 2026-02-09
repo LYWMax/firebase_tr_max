@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Clock, CheckCircle2, ChevronRight, AlertCircle, RefreshCcw } from "lucide-react";
+import { Trophy, Clock, CheckCircle2, ChevronRight, AlertCircle, RefreshCcw, HelpCircle } from "lucide-react";
 import { usePoints } from "@/lib/state-store";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 type Quiz = {
   id: string;
@@ -119,77 +120,91 @@ export default function QuizzesPage() {
   };
 
   if (activeQuiz) {
-    const isFinished = answers.length === activeQuiz.questions.length;
     const score = answers.filter((ans, idx) => ans === activeQuiz.questions[idx].correct).length;
     const isPerfect = score === activeQuiz.questions.length;
 
     return (
-      <div className="max-w-2xl mx-auto space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-        <Button variant="ghost" onClick={() => setActiveQuiz(null)} className="mb-4">
+      <div className="max-w-2xl mx-auto py-8 space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+        <Button variant="ghost" onClick={() => setActiveQuiz(null)} className="mb-4 hover:bg-primary/10">
           ← Back to Quizzes
         </Button>
 
         {!showResult ? (
-          <Card className="shadow-lg border-primary/20">
-            <CardHeader>
-              <div className="flex justify-between items-center mb-2">
-                <Badge variant="secondary">Question {currentQuestion + 1} of {activeQuiz.questions.length}</Badge>
-                <div className="w-1/2 h-2 bg-secondary rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-primary transition-all duration-300" 
-                    style={{ width: `${((currentQuestion) / activeQuiz.questions.length) * 100}%` }}
-                  />
+          <Card className="shadow-2xl border-primary/20 bg-white/80 backdrop-blur-md">
+            <CardHeader className="space-y-4">
+              <div className="flex justify-between items-center">
+                <Badge variant="outline" className="px-3 py-1 border-primary/30 text-primary font-bold">
+                  Question {currentQuestion + 1} of {activeQuiz.questions.length}
+                </Badge>
+                <div className="flex items-center gap-2">
+                   <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                   <span className="text-xs text-muted-foreground font-medium">Difficulty: Normal</span>
                 </div>
               </div>
-              <CardTitle className="text-xl leading-snug">{activeQuiz.questions[currentQuestion].question}</CardTitle>
+              <div className="w-full h-2.5 bg-secondary/50 rounded-full overflow-hidden border">
+                <div 
+                  className="h-full bg-primary transition-all duration-500 ease-out shadow-[0_0_10px_rgba(139,92,246,0.3)]" 
+                  style={{ width: `${((currentQuestion) / activeQuiz.questions.length) * 100}%` }}
+                />
+              </div>
+              <CardTitle className="text-2xl font-bold font-headline leading-tight pt-2">
+                {activeQuiz.questions[currentQuestion].question}
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="grid gap-3 p-6 pt-0">
               {activeQuiz.questions[currentQuestion].options.map((option, idx) => (
                 <Button
                   key={idx}
                   variant="outline"
-                  className="w-full justify-start text-left h-auto py-4 px-6 hover:bg-primary/5 hover:border-primary border-2 transition-all"
+                  className={cn(
+                    "w-full justify-start text-left h-auto py-5 px-6 border-2 transition-all duration-200 group relative overflow-hidden",
+                    "hover:bg-primary/5 hover:border-primary/50 hover:shadow-md",
+                    "active:scale-[0.98]"
+                  )}
                   onClick={() => handleAnswer(idx)}
                 >
-                  <span className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center mr-4 text-xs font-bold">
+                  <span className="z-10 w-10 h-10 rounded-xl bg-secondary flex items-center justify-center mr-4 text-sm font-bold group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                     {String.fromCharCode(65 + idx)}
                   </span>
-                  {option}
+                  <span className="z-10 font-medium text-base">{option}</span>
                 </Button>
               ))}
             </CardContent>
           </Card>
         ) : (
-          <Card className="text-center p-8 shadow-xl border-primary/20">
-            <div className="mb-6 flex justify-center">
+          <Card className="text-center p-12 shadow-2xl border-primary/20 bg-white/90 backdrop-blur-xl animate-in zoom-in-95 duration-500">
+            <div className="mb-8 flex justify-center">
               {isPerfect ? (
-                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center animate-bounce">
-                  <Trophy className="w-10 h-10 text-primary" />
+                <div className="relative">
+                   <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full scale-150 animate-pulse" />
+                   <div className="relative w-24 h-24 bg-primary rounded-3xl flex items-center justify-center shadow-lg transform rotate-3">
+                      <Trophy className="w-12 h-12 text-white" />
+                   </div>
                 </div>
               ) : (
-                <div className="w-20 h-20 bg-accent/10 rounded-full flex items-center justify-center">
-                  <AlertCircle className="w-10 h-10 text-accent" />
+                <div className="w-24 h-24 bg-accent/10 rounded-3xl flex items-center justify-center border-2 border-accent/20">
+                  <AlertCircle className="w-12 h-12 text-accent" />
                 </div>
               )}
             </div>
-            <h2 className="text-3xl font-bold font-headline mb-2">
-              {isPerfect ? "Perfect Score!" : "Good Effort!"}
+            <h2 className="text-4xl font-black font-headline mb-3 tracking-tight">
+              {isPerfect ? "Legendary!" : "Great Try!"}
             </h2>
-            <p className="text-muted-foreground mb-6">
-              You got {score} out of {activeQuiz.questions.length} questions correct.
+            <p className="text-lg text-muted-foreground mb-8 max-w-sm mx-auto">
+              You correctly answered {score} out of {activeQuiz.questions.length} questions.
             </p>
             {isPerfect && (
-              <div className="bg-primary/10 p-4 rounded-xl mb-6 flex items-center justify-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-primary" />
-                <span className="font-bold text-primary">+{activeQuiz.points} Points Earned!</span>
+              <div className="bg-primary/10 border border-primary/20 p-5 rounded-2xl mb-8 flex items-center justify-center gap-3 animate-bounce">
+                <CheckCircle2 className="h-6 w-6 text-primary" />
+                <span className="font-bold text-xl text-primary">+{activeQuiz.points} Points Gained!</span>
               </div>
             )}
-            <div className="flex gap-4 justify-center">
-              <Button onClick={() => startQuiz(activeQuiz)} variant="outline">
-                <RefreshCcw className="mr-2 h-4 w-4" /> Try Again
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button onClick={() => startQuiz(activeQuiz)} variant="outline" size="lg" className="rounded-xl px-8 border-2">
+                <RefreshCcw className="mr-2 h-5 w-5" /> Retake Quiz
               </Button>
-              <Button onClick={() => setActiveQuiz(null)}>
-                Finish
+              <Button onClick={() => setActiveQuiz(null)} size="lg" className="rounded-xl px-10 shadow-lg shadow-primary/25">
+                Back to Dashboard
               </Button>
             </div>
           </Card>
@@ -199,38 +214,62 @@ export default function QuizzesPage() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
-      <div>
-        <h1 className="text-3xl font-bold font-headline mb-2">Fitness Quizzes</h1>
-        <p className="text-muted-foreground">Test your knowledge and earn points to spend in the shop.</p>
+    <div className="space-y-10 animate-in fade-in duration-700 py-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10">
+        <div className="max-w-xl">
+          <h1 className="text-4xl font-black font-headline mb-3 text-primary tracking-tight">Fitness Mastery</h1>
+          <p className="text-lg text-muted-foreground leading-relaxed">
+            Put your knowledge to the test. Every correct quiz earns you points for premium rewards in the buddy shop.
+          </p>
+        </div>
+        <div className="flex gap-4">
+           <div className="p-4 bg-white rounded-2xl shadow-sm border text-center min-w-[100px]">
+              <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Total Quizzes</p>
+              <p className="text-2xl font-black">{QUIZZES.length}</p>
+           </div>
+           <div className="p-4 bg-white rounded-2xl shadow-sm border text-center min-w-[100px]">
+              <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Max Reward</p>
+              <p className="text-2xl font-black text-accent">{Math.max(...QUIZZES.map(q => q.points))}</p>
+           </div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {QUIZZES.map((quiz) => (
-          <Card key={quiz.id} className="overflow-hidden group hover:shadow-lg transition-all duration-300 flex flex-col border-none shadow-sm ring-1 ring-border">
-            <div className="relative h-48 w-full overflow-hidden">
+          <Card key={quiz.id} className="overflow-hidden group hover:shadow-2xl transition-all duration-500 flex flex-col border-none shadow-md ring-1 ring-primary/5 bg-white relative">
+            <div className="relative h-56 w-full overflow-hidden">
               <Image 
                 src={quiz.image} 
                 alt={quiz.title} 
                 fill 
-                className="object-cover group-hover:scale-110 transition-transform duration-500"
-                data-ai-hint="fitness quiz"
+                className="object-cover group-hover:scale-110 transition-transform duration-700"
+                data-ai-hint="fitness training"
               />
-              <div className="absolute top-3 right-3">
-                <Badge className="bg-white/90 text-primary hover:bg-white">{quiz.points} pts</Badge>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute top-4 right-4">
+                <Badge className="bg-primary/90 text-white backdrop-blur-sm border-none px-3 py-1 text-sm font-bold shadow-lg">
+                  {quiz.points} PTS
+                </Badge>
+              </div>
+              <div className="absolute bottom-4 left-4 flex items-center gap-2 text-white/90 font-medium">
+                 <Clock className="h-4 w-4" />
+                 <span className="text-sm">{quiz.time}</span>
               </div>
             </div>
-            <CardHeader>
-              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                <Clock className="h-3 w-3" />
-                <span>{quiz.time}</span>
-              </div>
-              <CardTitle className="group-hover:text-primary transition-colors">{quiz.title}</CardTitle>
-              <CardDescription>{quiz.description}</CardDescription>
+            <CardHeader className="p-6">
+              <CardTitle className="text-2xl font-bold font-headline group-hover:text-primary transition-colors duration-300">
+                {quiz.title}
+              </CardTitle>
+              <CardDescription className="text-base line-clamp-2 mt-2 leading-relaxed">
+                {quiz.description}
+              </CardDescription>
             </CardHeader>
-            <CardFooter className="mt-auto">
-              <Button className="w-full group-hover:bg-accent group-hover:text-accent-foreground transition-colors" onClick={() => startQuiz(quiz)}>
-                Start Quiz <ChevronRight className="ml-2 h-4 w-4" />
+            <CardFooter className="p-6 mt-auto pt-0">
+              <Button 
+                className="w-full h-12 text-base font-bold rounded-xl shadow-md group-hover:bg-primary group-hover:shadow-primary/25 transition-all" 
+                onClick={() => startQuiz(quiz)}
+              >
+                Start Journey <ChevronRight className="ml-2 h-5 w-5" />
               </Button>
             </CardFooter>
           </Card>

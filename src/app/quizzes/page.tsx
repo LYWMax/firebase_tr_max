@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Clock, CheckCircle2, ChevronRight, AlertCircle, RefreshCcw, HelpCircle } from "lucide-react";
+import { Trophy, Clock, CheckCircle2, ChevronRight, AlertCircle, RefreshCcw, HelpCircle, Dumbbell } from "lucide-react";
 import { usePoints } from "@/lib/state-store";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Image from "next/image";
@@ -237,14 +236,20 @@ export default function QuizzesPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {QUIZZES.map((quiz) => (
           <Card key={quiz.id} className="overflow-hidden group hover:shadow-2xl transition-all duration-500 flex flex-col border-none shadow-md ring-1 ring-primary/5 bg-white relative">
-            <div className="relative h-56 w-full overflow-hidden">
-              <Image 
-                src={quiz.image} 
-                alt={quiz.title} 
-                fill 
-                className="object-cover group-hover:scale-110 transition-transform duration-700"
-                data-ai-hint="fitness training"
-              />
+            <div className="relative h-56 w-full overflow-hidden bg-secondary/20">
+              {quiz.image ? (
+                <Image 
+                  src={quiz.image} 
+                  alt={quiz.title} 
+                  fill 
+                  className="object-cover group-hover:scale-110 transition-transform duration-700"
+                  data-ai-hint="fitness training"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <Dumbbell className="h-12 w-12 text-primary/20" />
+                </div>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <div className="absolute top-4 right-4">
                 <Badge className="bg-primary/90 text-white backdrop-blur-sm border-none px-3 py-1 text-sm font-bold shadow-lg">

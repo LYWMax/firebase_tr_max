@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingBag, Star, Ticket, CheckCircle, Search, Filter } from "lucide-react";
+import { ShoppingBag, Star, Ticket, Search, Dumbbell } from "lucide-react";
 import { usePoints } from "@/lib/state-store";
 import { useToast } from "@/hooks/use-toast";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -132,14 +131,20 @@ export default function ShopPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {filteredVouchers.map((voucher) => (
           <Card key={voucher.id} className="group overflow-hidden flex flex-col hover:ring-2 hover:ring-primary/20 transition-all border-none shadow-md">
-            <div className="relative h-40 w-full">
-              <Image 
-                src={voucher.image} 
-                alt={voucher.name} 
-                fill 
-                className="object-cover group-hover:scale-105 transition-transform duration-500"
-                data-ai-hint="fitness reward"
-              />
+            <div className="relative h-40 w-full bg-secondary/20">
+              {voucher.image ? (
+                <Image 
+                  src={voucher.image} 
+                  alt={voucher.name} 
+                  fill 
+                  className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  data-ai-hint="fitness reward"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <Dumbbell className="h-10 w-10 text-primary/20" />
+                </div>
+              )}
               <div className="absolute top-2 left-2">
                 <Badge className="bg-accent text-accent-foreground font-bold">{voucher.discount}</Badge>
               </div>

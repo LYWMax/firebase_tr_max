@@ -1,3 +1,125 @@
+"use client";
+
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell } from "lucide-react";
+import Link from "next/link";
+import { usePoints } from "@/lib/state-store";
+
 export default function Home() {
-  return <></>;
+  const { points } = usePoints();
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <header className="bg-primary rounded-3xl p-8 text-primary-foreground relative overflow-hidden shadow-lg">
+        <div className="relative z-10 max-w-2xl">
+          <h1 className="text-4xl font-bold font-headline mb-4">Welcome back, Athlete!</h1>
+          <p className="text-lg opacity-90 mb-6">
+            You've earned <span className="font-bold">{points} points</span> so far. Ready to crush your fitness goals today?
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <Link href="/chat">
+              <Button size="lg" className="bg-white text-primary hover:bg-secondary border-none">
+                Start AI Coaching
+                <MessageSquare className="ml-2 h-5 w-5" />
+              </Button>
+            </Link>
+            <Link href="/quizzes">
+              <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10">
+                Take a Quiz
+                <Trophy className="ml-2 h-5 w-5" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+        <div className="absolute top-0 right-0 w-64 h-64 bg-accent opacity-20 rounded-full -translate-y-1/2 translate-x-1/2" />
+        <div className="absolute bottom-0 right-10 opacity-10">
+          <Zap className="w-48 h-48" />
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="hover:shadow-md transition-shadow">
+          <CardHeader>
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-2">
+              <Camera className="text-primary h-6 w-6" />
+            </div>
+            <CardTitle>AI Meal Analysis</CardTitle>
+            <CardDescription>Upload a photo of your plate for instant nutritional feedback.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/chat">
+              <Button variant="ghost" className="p-0 text-primary hover:text-primary hover:bg-transparent">
+                Try it now <ChevronRight className="ml-1 h-4 w-4" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-md transition-shadow">
+          <CardHeader>
+            <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center mb-2">
+              <Trophy className="text-accent h-6 w-6" />
+            </div>
+            <CardTitle>Daily Quizzes</CardTitle>
+            <CardDescription>Test your knowledge and earn points for vouchers.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/quizzes">
+              <Button variant="ghost" className="p-0 text-accent hover:text-accent hover:bg-transparent">
+                View Quizzes <ChevronRight className="ml-1 h-4 w-4" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-md transition-shadow">
+          <CardHeader>
+            <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mb-2">
+              <ShoppingBag className="text-foreground h-6 w-6" />
+            </div>
+            <CardTitle>The Shop</CardTitle>
+            <CardDescription>Redeem your hard-earned points for exclusive vouchers.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/shop">
+              <Button variant="ghost" className="p-0 text-foreground hover:bg-transparent">
+                Go to Shop <ChevronRight className="ml-1 h-4 w-4" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+
+      <section className="bg-white rounded-2xl p-6 border shadow-sm">
+        <h2 className="text-2xl font-bold font-headline mb-6">Quick Actions</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <Link href="/chat" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
+            <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
+              <MessageSquare className="h-6 w-6 text-primary" />
+            </div>
+            <span className="text-sm font-medium">Ask Question</span>
+          </Link>
+          <Link href="/chat" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
+            <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
+              <Dumbbell className="h-6 w-6 text-primary" />
+            </div>
+            <span className="text-sm font-medium">Form Analysis</span>
+          </Link>
+          <Link href="/shop" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
+            <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
+              <Zap className="h-6 w-6 text-primary" />
+            </div>
+            <span className="text-sm font-medium">New Deals</span>
+          </Link>
+          <Link href="/quizzes" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
+            <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
+              <Trophy className="h-6 w-6 text-primary" />
+            </div>
+            <span className="text-sm font-medium">Earn Points</span>
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
 }

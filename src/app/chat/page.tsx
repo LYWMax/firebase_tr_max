@@ -1,0 +1,212 @@
+
+"use client";
+
+import { useState, useRef, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MessageSquare, Image as ImageIcon, Send, User, Bot, Upload, Loader2, X } from "lucide-react";
+import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitness-questions";
+import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
+import { cn } from "@/lib/utils";
+
+type Message = {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  type?: 'text' | 'image';
+  imagePreview?: string;
+};
+
+export default function ChatPage() {
+  const [messages, setMessages] = useState<Message[]>([
+    { id: '1', role: 'assistant', content: "Hi! I'm your Fitness Buddy. How can I help you today? You can ask me about workouts, nutrition, or upload a photo of your meal/form for analysis!" }
+  ]);
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    if (scrollAreaRef.current) {
+      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isTyping]);
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setSelectedImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSend = async () => {
+    if (!input.trim() && !selectedImage) return;
+
+    const userMsg: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: input,
+      type: selectedImage ? 'image' : 'text',
+      imagePreview: selectedImage || undefined
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+    setIsTyping(true);
+
+    try {
+      let response: { answer?: string; feedback?: string };
+      
+      if (selectedImage) {
+        const result = await analyzeImage({
+          imageDataUri: selectedImage,
+          additionalInstructions: input
+        });
+        response = { answer: result.feedback };
+        setSelectedImage(null);
+      } else {
+        const result = await chatbotAnswersFitnessQuestions({ question: input });
+        response = { answer: result.answer };
+      }
+
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: response.answer || "I'm sorry, I couldn't process that request."
+      }]);
+    } catch (error) {
+      console.error(error);
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: "Oops! Something went wrong. Please try again later."
+      }]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto h-[calc(100vh-10rem)] flex flex-col gap-4">
+      <div className="flex items-center gap-2 mb-2">
+        <div className="p-2 bg-primary/10 rounded-lg">
+          <Bot className="h-6 w-6 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold font-headline">Fitness Assistant</h1>
+          <p className="text-xs text-muted-foreground">Expert guidance on training and nutrition</p>
+        </div>
+      </div>
+
+      <Card className="flex-1 overflow-hidden flex flex-col bg-white/50 backdrop-blur-sm shadow-xl border-primary/20">
+        <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
+          <div className="space-y-6">
+            {messages.map((msg) => (
+              <div key={msg.id} className={cn("flex w-full", msg.role === 'user' ? "justify-end" : "justify-start")}>
+                <div className={cn(
+                  "flex gap-3 max-w-[85%]",
+                  msg.role === 'user' ? "flex-row-reverse" : "flex-row"
+                )}>
+                  <div className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
+                    msg.role === 'user' ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
+                  )}>
+                    {msg.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                  </div>
+                  <div className="space-y-2">
+                    {msg.imagePreview && (
+                      <div className="relative w-48 h-48 rounded-xl overflow-hidden shadow-sm border">
+                        <img src={msg.imagePreview} alt="Uploaded content" className="object-cover w-full h-full" />
+                      </div>
+                    )}
+                    <div className={cn(
+                      "p-3 rounded-2xl shadow-sm",
+                      msg.role === 'user' 
+                        ? "bg-accent/10 border border-accent/20 rounded-tr-none text-right" 
+                        : "bg-white border border-primary/10 rounded-tl-none"
+                    )}>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+            {isTyping && (
+              <div className="flex gap-3 justify-start items-center">
+                 <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                    <Bot className="h-4 w-4" />
+                  </div>
+                  <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-primary/10 flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <span className="text-xs text-muted-foreground">Buddy is thinking...</span>
+                  </div>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+
+        <div className="p-4 border-t bg-white">
+          {selectedImage && (
+            <div className="mb-4 relative inline-block">
+              <img src={selectedImage} alt="Selected" className="h-20 w-20 object-cover rounded-lg border shadow-sm" />
+              <button 
+                onClick={() => setSelectedImage(null)}
+                className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow-md"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+          
+          <div className="flex gap-2 items-end">
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              className="hidden" 
+              accept="image/*"
+              onChange={handleImageSelect}
+            />
+            <Button 
+              variant="outline" 
+              size="icon" 
+              className="shrink-0 h-10 w-10 border-primary/20 hover:bg-primary/5"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ImageIcon className="h-5 w-5 text-primary" />
+            </Button>
+            <div className="relative flex-1">
+              <Input
+                placeholder={selectedImage ? "Describe this image..." : "Ask me anything about fitness..."}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                className="pr-10 bg-secondary/30 border-none focus-visible:ring-primary h-10"
+              />
+            </div>
+            <Button onClick={handleSend} disabled={isTyping || (!input.trim() && !selectedImage)} className="h-10">
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+          <p className="text-[10px] text-muted-foreground mt-2 text-center">
+            AI can make mistakes. Always consult a professional for medical advice.
+          </p>
+        </div>
+      </Card>
+    </div>
+  );
+}

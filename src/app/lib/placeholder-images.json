@@ -1,0 +1,41 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "quiz-yoga",
+      "description": "Yoga and Flexibility Quiz",
+      "imageUrl": "https://picsum.photos/seed/yoga/600/400",
+      "imageHint": "yoga flexibility"
+    },
+    {
+      "id": "quiz-strength",
+      "description": "Strength Training Quiz",
+      "imageUrl": "https://picsum.photos/seed/strength/600/400",
+      "imageHint": "strength weights"
+    },
+    {
+      "id": "quiz-nutrition",
+      "description": "Healthy Nutrition Quiz",
+      "imageUrl": "https://picsum.photos/seed/nutrition/600/400",
+      "imageHint": "healthy food"
+    },
+    {
+      "id": "voucher-gym",
+      "description": "1 Month Gym Pass",
+      "imageUrl": "https://picsum.photos/seed/gympass/400/250",
+      "imageHint": "gym pass"
+    },
+    {
+      "id": "voucher-protein",
+      "description": "Protein Powder Discount",
+      "imageUrl": "https://picsum.photos/seed/protein/400/250",
+      "imageHint": "protein supplement"
+    },
+    {
+      "id": "voucher-gear",
+      "description": "Fitness Gear Voucher",
+      "imageUrl": "https://picsum.photos/seed/gear/400/250",
+      "imageHint": "fitness clothes"
+    }
+  ]
+}

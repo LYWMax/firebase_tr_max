@@ -1,6 +1,7 @@
 'use server';
 /**
  * @fileOverview A specialized AI agent for detailed meal analysis and nutritional evaluation.
+ * Now includes dynamic educational quiz generation based on the analysis.
  *
  * - analyzeMeal - A function that handles the meal analysis process.
  * - AnalyzeMealInput - The input type for the analyzeMeal function.
@@ -28,6 +29,15 @@ const AnalyzeMealOutputSchema = z.object({
   }),
   healthAssessment: z.string().describe('A paragraph explaining the overall healthiness of the meal.'),
   recommendedActions: z.array(z.string()).describe('Specific fitness or dietary actions to take after this meal.'),
+  educationalQuiz: z.object({
+    title: z.string().describe('A title for the personalized quiz.'),
+    questions: z.array(z.object({
+      question: z.string().describe('The question text.'),
+      options: z.array(z.string()).describe('Four possible answers.'),
+      correctIndex: z.number().describe('The 0-based index of the correct answer.'),
+      explanation: z.string().describe('A brief explanation of why this is the correct answer based on the meal.')
+    })).describe('A set of 2-3 questions about the nutritional value of this specific meal.')
+  }).describe('A personalized quiz based on the analyzed meal.')
 });
 export type AnalyzeMealOutput = z.infer<typeof AnalyzeMealOutputSchema>;
 
@@ -42,7 +52,9 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert nutritionist and fitness coach. Analyze the provided meal photo and provide a structured nutritional breakdown.
 
 Be precise in identifying food items. Estimate the macro balance (Carbs, Protein, Vegetables) based on visual portions.
-Provide a clear, helpful health assessment and suggest 2-3 specific "Recommended Actions" (like a type of exercise or a dietary adjustment for the next meal).
+Provide a clear, helpful health assessment and suggest 2-3 specific "Recommended Actions".
+
+Finally, generate a personalized "Educational Quiz" with 2-3 questions. The quiz questions MUST be directly related to the findings of this specific meal (e.g., if the meal is high in carbs but low in fiber, ask about that balance).
 
 Photo: {{media url=photoDataUri}}`,
 });

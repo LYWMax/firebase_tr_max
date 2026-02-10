@@ -19,13 +19,13 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/chat">
-              <Button size="lg" className="bg-white text-primary hover:bg-secondary border-none">
+              <Button size="lg" className="bg-white text-primary hover:bg-secondary border-none shadow-md">
                 Start AI Coaching
                 <MessageSquare className="ml-2 h-5 w-5" />
               </Button>
             </Link>
             <Link href="/quizzes">
-              <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10">
+              <Button size="lg" variant="outline" className="bg-transparent border-white text-white hover:bg-white hover:text-primary transition-all">
                 Take a Quiz
                 <Trophy className="ml-2 h-5 w-5" />
               </Button>

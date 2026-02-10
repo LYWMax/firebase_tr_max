@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -15,11 +16,13 @@ import {
   Loader2, 
   X,
   Sparkles,
-  AlertCircle
+  AlertCircle,
+  Volume2
 } from "lucide-react";
 import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitness-questions";
 import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
 import { generateImage } from "@/ai/flows/generate-image";
+import { textToSpeech } from "@/ai/flows/text-to-speech";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -29,6 +32,8 @@ type Message = {
   content: string;
   type?: 'text' | 'image' | 'generated' | 'error';
   imagePreview?: string;
+  audioUrl?: string;
+  isAudioLoading?: boolean;
 };
 
 export default function ChatPage() {
@@ -64,6 +69,33 @@ export default function ChatPage() {
         setSelectedImage(reader.result as string);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handlePlayAudio = async (msg: Message) => {
+    if (msg.audioUrl) {
+      const audio = new Audio(msg.audioUrl);
+      audio.play();
+      return;
+    }
+
+    setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, isAudioLoading: true } : m));
+
+    try {
+      const result = await textToSpeech({ text: msg.content });
+      setMessages(prev => prev.map(m => 
+        m.id === msg.id ? { ...m, audioUrl: result.audioDataUri, isAudioLoading: false } : m
+      ));
+      const audio = new Audio(result.audioDataUri);
+      audio.play();
+    } catch (error: any) {
+      console.error(error);
+      setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, isAudioLoading: false } : m));
+      toast({
+        title: "Audio Failed",
+        description: "Could not generate speech for this message.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -168,13 +200,15 @@ export default function ChatPage() {
 
   return (
     <div className="max-w-4xl mx-auto h-[calc(100vh-10rem)] flex flex-col gap-4">
-      <div className="flex items-center gap-2 mb-2">
-        <div className="p-2 bg-primary/10 rounded-lg">
-          <Bot className="h-6 w-6 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold font-headline text-primary">Fitness Assistant</h1>
-          <p className="text-xs text-muted-foreground">Expert guidance on training and nutrition</p>
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Bot className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold font-headline text-primary">Fitness Assistant</h1>
+            <p className="text-xs text-muted-foreground">Expert guidance on training and nutrition</p>
+          </div>
         </div>
       </div>
 
@@ -193,7 +227,7 @@ export default function ChatPage() {
                   )}>
                     {msg.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 flex flex-col">
                     {msg.imagePreview && (
                       <div className={cn(
                         "relative rounded-xl overflow-hidden shadow-md border-2 border-white",
@@ -204,7 +238,7 @@ export default function ChatPage() {
                     )}
                     {msg.content && (
                       <div className={cn(
-                        "p-4 rounded-2xl shadow-sm",
+                        "p-4 rounded-2xl shadow-sm relative group/msg",
                         msg.role === 'user' 
                           ? "bg-accent/10 border border-accent/20 rounded-tr-none" 
                           : msg.type === 'error'
@@ -213,6 +247,24 @@ export default function ChatPage() {
                       )}>
                         {msg.type === 'error' && <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />}
                         <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                        
+                        {msg.role === 'assistant' && msg.type !== 'error' && (
+                          <div className="absolute -right-10 top-0 opacity-0 group-hover/msg:opacity-100 transition-opacity">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 rounded-full hover:bg-primary/10"
+                              onClick={() => handlePlayAudio(msg)}
+                              disabled={msg.isAudioLoading}
+                            >
+                              {msg.isAudioLoading ? (
+                                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                              ) : (
+                                <Volume2 className="h-4 w-4 text-primary" />
+                              )}
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -290,7 +342,7 @@ export default function ChatPage() {
             </Button>
           </div>
           <p className="text-[10px] text-muted-foreground mt-2 text-center">
-            AI can make mistakes. Note: Image generation (Imagen) requires a billed Google Cloud project.
+            AI can make mistakes. Audio generation uses Gemini TTS.
           </p>
         </div>
       </Card>

@@ -2,11 +2,11 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Toaster } from '@/components/ui/toaster';
-import { PointsProvider } from '@/lib/state-store';
+import { PointsProvider } from '@/lib/state-store.tsx';
 
 export const metadata: Metadata = {
-  title: 'Your Fitness Buddy',
-  description: 'Your personalized AI-powered fitness and nutrition companion.',
+  title: 'NutriGuide',
+  description: 'Your personalized AI-powered nutrition and fitness companion.',
 };
 
 export default function RootLayout({

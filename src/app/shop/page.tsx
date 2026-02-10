@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -111,7 +110,7 @@ export default function ShopPage() {
     <div className="space-y-8 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-headline mb-2 text-primary">Voucher Shop</h1>
+          <h1 className="text-3xl font-bold font-headline mb-2 text-primary">NutriGuide Shop</h1>
           <p className="text-muted-foreground">Exchange your points for exclusive fitness rewards.</p>
         </div>
         <div className="bg-primary/10 border border-primary/20 px-6 py-3 rounded-2xl flex items-center gap-3 shadow-sm">
@@ -214,7 +213,7 @@ export default function ShopPage() {
 
       <section className="bg-primary/5 rounded-3xl p-8 border border-primary/10 flex flex-col md:flex-row items-center justify-between gap-8 mt-12">
         <div className="max-w-md text-center md:text-left">
-          <h3 className="text-2xl font-bold font-headline mb-3 text-primary">Coming Soon!</h3>
+          <h3 className="text-2xl font-bold font-headline mb-3 text-primary">NutriGuide Rewards</h3>
           <p className="text-foreground/80 leading-relaxed">
             We're partnering with more local gyms and supplement brands to bring you even bigger rewards. Keep crushing those quizzes!
           </p>

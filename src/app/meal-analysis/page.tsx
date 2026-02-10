@@ -129,7 +129,7 @@ export default function MealAnalysisPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 py-4 animate-in fade-in duration-700">
       <div className="text-center space-y-2">
-        <h1 className="text-4xl font-black font-headline text-primary tracking-tight">AI Meal Lab</h1>
+        <h1 className="text-4xl font-black font-headline text-primary tracking-tight">NutriGuide Meal Lab</h1>
         <p className="text-muted-foreground text-lg">Upload your plate for scientific analysis and instant learning.</p>
       </div>
 
@@ -163,7 +163,7 @@ export default function MealAnalysisPage() {
             <div className="space-y-2">
               <h3 className="text-xl font-bold font-headline">{image ? "Ready to Analyze?" : "Select a Photo"}</h3>
               <p className="text-sm text-muted-foreground max-w-xs">
-                {image ? "Buddy is ready to inspect your meal for balance and generate your quiz." : "Take a photo of your meal to get nutritional feedback and earn points."}
+                {image ? "NutriGuide is ready to inspect your meal for balance and generate your quiz." : "Take a photo of your meal to get nutritional feedback and earn points."}
               </p>
             </div>
 

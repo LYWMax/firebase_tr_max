@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -39,7 +38,7 @@ type Message = {
 export default function ChatPage() {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([
-    { id: '1', role: 'assistant', content: "Hi! I'm your Fitness Buddy. How can I help you today? You can ask me about workouts, nutrition, or upload a photo! You can also click the sparkles to generate a fitness inspiration image." }
+    { id: '1', role: 'assistant', content: "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo! You can also click the sparkles to generate a fitness inspiration image." }
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -206,7 +205,7 @@ export default function ChatPage() {
             <Bot className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-xl font-bold font-headline text-primary">Fitness Assistant</h1>
+            <h1 className="text-xl font-bold font-headline text-primary">NutriGuide AI</h1>
             <p className="text-xs text-muted-foreground">Expert guidance on training and nutrition</p>
           </div>
         </div>
@@ -279,7 +278,7 @@ export default function ChatPage() {
                   <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-primary/10 flex items-center gap-2 shadow-sm">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
                     <span className="text-xs text-muted-foreground font-medium">
-                      {isGenerating ? "Buddy is painting..." : "Buddy is thinking..."}
+                      {isGenerating ? "NutriGuide is painting..." : "NutriGuide is thinking..."}
                     </span>
                   </div>
               </div>
@@ -330,7 +329,7 @@ export default function ChatPage() {
             </div>
             <div className="relative flex-1">
               <Input
-                placeholder={selectedImage ? "Describe this image..." : "Ask buddy or describe an image..."}
+                placeholder={selectedImage ? "Describe this image..." : "Ask NutriGuide or describe an image..."}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}

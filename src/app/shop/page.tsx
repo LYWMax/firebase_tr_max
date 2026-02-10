@@ -26,34 +26,34 @@ const VOUCHERS: Voucher[] = [
     id: 'v1',
     name: '1 Month Gym Access',
     description: 'Full access to any participating local fitness center.',
-    cost: 500,
+    cost: 1000,
     category: 'Access',
-    discount: '100% OFF',
+    discount: 'FREE MONTH',
     image: PlaceHolderImages.find(img => img.id === 'voucher-gym')?.imageUrl || ''
-  },
-  {
-    id: 'v2',
-    name: 'Protein Bundle Pack',
-    description: 'Get a 2kg tub of premium whey protein and a shaker.',
-    cost: 300,
-    category: 'Nutrition',
-    discount: '50% OFF',
-    image: PlaceHolderImages.find(img => img.id === 'voucher-protein')?.imageUrl || ''
   },
   {
     id: 'v3',
     name: 'Personal Training Session',
     description: 'A 60-minute one-on-one session with a pro coach.',
-    cost: 400,
+    cost: 750,
     category: 'Coaching',
-    discount: 'FREE',
+    discount: 'FREE SESSION',
     image: PlaceHolderImages.find(img => img.id === 'voucher-gear')?.imageUrl || ''
+  },
+  {
+    id: 'v2',
+    name: 'Protein Bundle Pack',
+    description: 'Get a 2kg tub of premium whey protein and a shaker.',
+    cost: 400,
+    category: 'Nutrition',
+    discount: '50% OFF',
+    image: PlaceHolderImages.find(img => img.id === 'voucher-protein')?.imageUrl || ''
   },
   {
     id: 'v4',
     name: 'Yoga Mat Premium',
     description: 'High-grip eco-friendly yoga mat for your practice.',
-    cost: 200,
+    cost: 250,
     category: 'Gear',
     discount: '30% OFF',
     image: PlaceHolderImages.find(img => img.id === 'voucher-gear')?.imageUrl || ''

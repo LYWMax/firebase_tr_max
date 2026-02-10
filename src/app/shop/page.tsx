@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -16,6 +17,7 @@ type Voucher = {
   name: string;
   description: string;
   cost: number;
+  originalCost?: number;
   category: string;
   image: string;
   discount: string;
@@ -27,6 +29,7 @@ const VOUCHERS: Voucher[] = [
     name: '1 Month Gym Access',
     description: 'Full access to any participating local fitness center.',
     cost: 1000,
+    originalCost: 1500,
     category: 'Access',
     discount: 'FREE MONTH',
     image: PlaceHolderImages.find(img => img.id === 'voucher-gym')?.imageUrl || ''
@@ -36,6 +39,7 @@ const VOUCHERS: Voucher[] = [
     name: 'Personal Training Session',
     description: 'A 60-minute one-on-one session with a pro coach.',
     cost: 750,
+    originalCost: 1200,
     category: 'Coaching',
     discount: 'FREE SESSION',
     image: PlaceHolderImages.find(img => img.id === 'voucher-gear')?.imageUrl || ''
@@ -45,6 +49,7 @@ const VOUCHERS: Voucher[] = [
     name: 'Protein Bundle Pack',
     description: 'Get a 2kg tub of premium whey protein and a shaker.',
     cost: 400,
+    originalCost: 800,
     category: 'Nutrition',
     discount: '50% OFF',
     image: PlaceHolderImages.find(img => img.id === 'voucher-protein')?.imageUrl || ''
@@ -54,6 +59,7 @@ const VOUCHERS: Voucher[] = [
     name: 'Yoga Mat Premium',
     description: 'High-grip eco-friendly yoga mat for your practice.',
     cost: 250,
+    originalCost: 360,
     category: 'Gear',
     discount: '30% OFF',
     image: PlaceHolderImages.find(img => img.id === 'voucher-gear')?.imageUrl || ''
@@ -63,6 +69,7 @@ const VOUCHERS: Voucher[] = [
     name: 'BCAAs & Creatine Kit',
     description: 'A starter kit for your post-workout recovery needs.',
     cost: 150,
+    originalCost: 200,
     category: 'Nutrition',
     discount: '25% OFF',
     image: PlaceHolderImages.find(img => img.id === 'voucher-protein')?.imageUrl || ''
@@ -172,7 +179,14 @@ export default function ShopPage() {
             <CardContent className="py-2 flex-grow">
                <div className="flex items-center gap-1.5">
                   <Ticket className="h-4 w-4 text-primary" />
-                  <span className="text-lg font-bold text-primary">{voucher.cost} pts</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-bold text-primary">{voucher.cost} pts</span>
+                    {voucher.originalCost && (
+                      <span className="text-xs text-muted-foreground line-through decoration-destructive/40">
+                        {voucher.originalCost} pts
+                      </span>
+                    )}
+                  </div>
                </div>
             </CardContent>
             <CardFooter className="pt-0">

@@ -2,9 +2,9 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell } from "lucide-react";
+import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils } from "lucide-react";
 import Link from "next/link";
-import { usePoints } from "@/lib/state-store";
+import { usePoints } from "@/lib/state-store.tsx";
 
 export default function Home() {
   const { points } = usePoints();
@@ -45,12 +45,12 @@ export default function Home() {
               <Camera className="text-primary h-6 w-6" />
             </div>
             <CardTitle>AI Meal Analysis</CardTitle>
-            <CardDescription>Upload a photo of your plate for instant nutritional feedback.</CardDescription>
+            <CardDescription>Upload a photo of your plate for instant nutritional feedback and advice.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/chat">
+            <Link href="/meal-analysis">
               <Button variant="ghost" className="p-0 text-primary hover:text-primary hover:bg-transparent">
-                Try it now <ChevronRight className="ml-1 h-4 w-4" />
+                Analyze Meal <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </Link>
           </CardContent>
@@ -100,11 +100,11 @@ export default function Home() {
             </div>
             <span className="text-sm font-medium">Ask Question</span>
           </Link>
-          <Link href="/chat" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
+          <Link href="/meal-analysis" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
             <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
-              <Dumbbell className="h-6 w-6 text-primary" />
+              <Utensils className="h-6 w-6 text-primary" />
             </div>
-            <span className="text-sm font-medium">Form Analysis</span>
+            <span className="text-sm font-medium">Meal Lab</span>
           </Link>
           <Link href="/shop" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
             <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">

@@ -1,16 +1,16 @@
-
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell } from 'lucide-react';
+import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { usePoints } from '@/lib/state-store';
+import { usePoints } from '@/lib/state-store.tsx';
 import { Badge } from '@/components/ui/badge';
 
 const navItems = [
-  { label: 'Dashboard', href: '/', icon: Home },
-  { label: 'Chat Buddy', href: '/chat', icon: MessageSquare },
+  { label: 'Home', href: '/', icon: Home },
+  { label: 'Chat', href: '/chat', icon: MessageSquare },
+  { label: 'Meal Lab', href: '/meal-analysis', icon: Utensils },
   { label: 'Quizzes', href: '/quizzes', icon: Trophy },
   { label: 'Shop', href: '/shop', icon: ShoppingBag },
 ];
@@ -24,11 +24,11 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 text-primary font-bold text-xl">
           <Dumbbell className="h-8 w-8 text-primary" />
-          <span className="font-headline tracking-tight hidden sm:block">Your Fitness Buddy</span>
+          <span className="font-headline tracking-tight hidden sm:block">Fitness Buddy</span>
         </Link>
 
         <div className="flex items-center gap-1 sm:gap-4">
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-1">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -54,7 +54,7 @@ export function Navbar() {
       </div>
       
       {/* Mobile Nav */}
-      <div className="md:hidden flex justify-around items-center border-t h-14 bg-white">
+      <div className="lg:hidden flex justify-around items-center border-t h-14 bg-white">
          {navItems.map((item) => (
               <Link
                 key={item.href}

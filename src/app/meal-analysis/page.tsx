@@ -1,0 +1,304 @@
+"use client";
+
+import { useState, useRef, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Camera, 
+  Upload, 
+  Loader2, 
+  CheckCircle2, 
+  ArrowRight, 
+  Utensils, 
+  Activity, 
+  HeartPulse,
+  Zap,
+  X
+} from "lucide-react";
+import { analyzeMeal, type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+
+type ProcessingStep = {
+  id: number;
+  label: string;
+};
+
+const STEPS: ProcessingStep[] = [
+  { id: 1, label: "Detecting food items..." },
+  { id: 2, label: "Estimating nutrition..." },
+  { id: 3, label: "Evaluating healthiness..." },
+  { id: 4, label: "Generating fitness advice..." },
+];
+
+export default function MealAnalysisPage() {
+  const { toast } = useToast();
+  const [image, setImage] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [activeStep, setActiveStep] = useState(0);
+  const [result, setResult] = useState<AnalyzeMealOutput | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isAnalyzing && activeStep < STEPS.length) {
+      interval = setInterval(() => {
+        setActiveStep(prev => prev + 1);
+      }, 1500);
+    }
+    return () => clearInterval(interval);
+  }, [isAnalyzing, activeStep]);
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImage(reader.result as string);
+        setResult(null);
+        setActiveStep(0);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleStartAnalysis = async () => {
+    if (!image) return;
+
+    setIsAnalyzing(true);
+    setActiveStep(1);
+
+    try {
+      const data = await analyzeMeal({ photoDataUri: image });
+      setResult(data);
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        title: "Analysis Failed",
+        description: error.message || "Could not analyze the meal. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const reset = () => {
+    setImage(null);
+    setResult(null);
+    setActiveStep(0);
+    setIsAnalyzing(false);
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-8 py-4 animate-in fade-in duration-700">
+      <div className="text-center space-y-2">
+        <h1 className="text-4xl font-black font-headline text-primary tracking-tight">AI Meal Lab</h1>
+        <p className="text-muted-foreground text-lg">Upload your plate for a scientific nutritional breakdown.</p>
+      </div>
+
+      {!result && !isAnalyzing ? (
+        <Card className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[2rem] overflow-hidden">
+          <CardContent className="p-12 flex flex-col items-center justify-center text-center space-y-6">
+            {image ? (
+              <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
+                <img src={image} alt="Selected meal" className="object-cover w-full h-full" />
+                <Button 
+                  variant="destructive" 
+                  size="icon" 
+                  className="absolute top-2 right-2 rounded-full h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setImage(null);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <div 
+                className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center cursor-pointer hover:scale-110 transition-transform"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Camera className="h-10 w-10 text-primary" />
+              </div>
+            )}
+            
+            <div className="space-y-2">
+              <h3 className="text-xl font-bold font-headline">{image ? "Ready to Analyze?" : "Select a Photo"}</h3>
+              <p className="text-sm text-muted-foreground max-w-xs">
+                {image ? "Our AI is ready to inspect your meal for macros and health impact." : "Take a photo of your meal or upload one from your gallery."}
+              </p>
+            </div>
+
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              className="hidden" 
+              accept="image/*"
+              onChange={handleImageSelect}
+            />
+
+            <div className="flex gap-4">
+              <Button 
+                variant="outline" 
+                className="rounded-xl px-8"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="mr-2 h-4 w-4" />
+                {image ? "Change Photo" : "Upload Image"}
+              </Button>
+              {image && (
+                <Button 
+                  className="rounded-xl px-8 shadow-lg shadow-primary/25"
+                  onClick={handleStartAnalysis}
+                >
+                  Analyze Plate
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      ) : isAnalyzing ? (
+        <Card className="border-none shadow-2xl bg-white/80 backdrop-blur-md rounded-[2.5rem] p-12 overflow-hidden relative">
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-accent/5" />
+          <div className="relative z-10 flex flex-col items-center space-y-8">
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full scale-150 animate-pulse" />
+              <div className="w-24 h-24 bg-white rounded-3xl shadow-xl flex items-center justify-center">
+                <Loader2 className="h-10 w-10 text-primary animate-spin" />
+              </div>
+            </div>
+            
+            <div className="w-full max-w-xs space-y-4">
+              {STEPS.map((step) => (
+                <div 
+                  key={step.id} 
+                  className={cn(
+                    "flex items-center gap-3 transition-all duration-500",
+                    activeStep >= step.id ? "opacity-100 translate-x-0" : "opacity-30 -translate-x-4"
+                  )}
+                >
+                  <div className={cn(
+                    "w-6 h-6 rounded-full flex items-center justify-center shrink-0",
+                    activeStep > step.id ? "bg-primary text-white" : "border-2 border-primary/30"
+                  )}>
+                    {activeStep > step.id ? <CheckCircle2 className="h-4 w-4" /> : <span className="text-[10px] font-bold">{step.id}</span>}
+                  </div>
+                  <span className={cn(
+                    "text-sm font-medium",
+                    activeStep === step.id ? "text-primary font-bold" : "text-muted-foreground"
+                  )}>
+                    {step.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      ) : result && (
+        <div className="space-y-6 animate-in slide-in-from-bottom-8 duration-700">
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Image & Detected Foods */}
+              <Card className="md:col-span-1 overflow-hidden border-none shadow-xl rounded-[2rem]">
+                <div className="h-48 relative">
+                  <img src={image!} alt="Analyzed meal" className="w-full h-full object-cover" />
+                </div>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-lg font-bold flex items-center gap-2">
+                    <Utensils className="h-5 w-5 text-primary" />
+                    Detected Foods
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {result.detectedFoods.map((food, i) => (
+                      <Badge key={i} variant="secondary" className="rounded-lg px-3 py-1 bg-primary/5 text-primary border-primary/10">
+                        {food}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Nutritional Breakdown */}
+              <Card className="md:col-span-2 border-none shadow-xl rounded-[2rem] bg-white">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Activity className="h-5 w-5 text-accent" />
+                    Nutritional Evaluation
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-3 gap-4">
+                  {[
+                    { label: 'Carbohydrates', value: result.nutritionalEvaluation.carbohydrates, color: 'bg-blue-500' },
+                    { label: 'Protein', value: result.nutritionalEvaluation.protein, color: 'bg-orange-500' },
+                    { label: 'Vegetables', value: result.nutritionalEvaluation.vegetables, color: 'bg-green-500' },
+                  ].map((macro) => (
+                    <div key={macro.label} className="bg-secondary/30 p-4 rounded-2xl text-center space-y-2">
+                      <p className="text-[10px] uppercase font-bold text-muted-foreground">{macro.label}</p>
+                      <p className={cn(
+                        "text-lg font-black",
+                        macro.value === 'High' ? "text-primary" : macro.value === 'Moderate' ? "text-accent" : "text-muted-foreground"
+                      )}>
+                        {macro.value}
+                      </p>
+                      <div className="w-full h-1.5 bg-white rounded-full overflow-hidden">
+                        <div 
+                          className={cn("h-full", macro.color)} 
+                          style={{ width: macro.value === 'High' ? '100%' : macro.value === 'Moderate' ? '60%' : '30%' }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+           </div>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Health Assessment */}
+              <Card className="border-none shadow-xl rounded-[2rem] bg-gradient-to-br from-white to-primary/5">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <HeartPulse className="h-5 w-5 text-red-500" />
+                    Health Assessment
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm leading-relaxed text-foreground/80">
+                    {result.healthAssessment}
+                  </p>
+                </CardContent>
+              </Card>
+
+              {/* Recommended Action */}
+              <Card className="border-none shadow-xl rounded-[2rem] bg-primary text-primary-foreground">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Zap className="h-5 w-5 text-white" />
+                    Recommended Actions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {result.recommendedActions.map((action, i) => (
+                    <div key={i} className="flex items-start gap-3 bg-white/10 p-3 rounded-xl border border-white/10">
+                      <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
+                      <span className="text-sm font-medium">{action}</span>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+           </div>
+
+           <div className="flex justify-center pt-4">
+              <Button variant="outline" size="lg" className="rounded-xl px-12 border-primary/20 hover:bg-primary/5" onClick={reset}>
+                Analyze Another Meal
+              </Button>
+           </div>
+        </div>
+      )}
+    </div>
+  );
+}

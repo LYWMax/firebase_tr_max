@@ -73,6 +73,7 @@ export default function ShopPage() {
   const { points, spendPoints } = usePoints();
   const { toast } = useToast();
   const [filter, setFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleRedeem = (voucher: Voucher) => {
     if (spendPoints(voucher.cost)) {
@@ -90,13 +91,20 @@ export default function ShopPage() {
   };
 
   const categories = ['All', ...new Set(VOUCHERS.map(v => v.category))];
-  const filteredVouchers = filter === 'All' ? VOUCHERS : VOUCHERS.filter(v => v.category === filter);
+  
+  const filteredVouchers = VOUCHERS.filter(voucher => {
+    const matchesCategory = filter === 'All' || voucher.category === filter;
+    const matchesSearch = 
+      voucher.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      voucher.description.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-headline mb-2">Voucher Shop</h1>
+          <h1 className="text-3xl font-bold font-headline mb-2 text-primary">Voucher Shop</h1>
           <p className="text-muted-foreground">Exchange your points for exclusive fitness rewards.</p>
         </div>
         <div className="bg-primary/10 border border-primary/20 px-6 py-3 rounded-2xl flex items-center gap-3 shadow-sm">
@@ -111,9 +119,14 @@ export default function ShopPage() {
       <div className="flex flex-col sm:flex-row gap-4 items-center">
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search vouchers..." className="pl-9" />
+          <Input 
+            placeholder="Search vouchers..." 
+            className="pl-9 rounded-xl border-primary/20" 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
-        <div className="flex gap-2 overflow-x-auto w-full pb-2 sm:pb-0">
+        <div className="flex gap-2 overflow-x-auto w-full pb-2 sm:pb-0 scrollbar-hide">
           {categories.map(cat => (
             <Button
               key={cat}
@@ -130,7 +143,7 @@ export default function ShopPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {filteredVouchers.map((voucher) => (
-          <Card key={voucher.id} className="group overflow-hidden flex flex-col hover:ring-2 hover:ring-primary/20 transition-all border-none shadow-md">
+          <Card key={voucher.id} className="group overflow-hidden flex flex-col hover:ring-2 hover:ring-primary/20 transition-all border-none shadow-md bg-white">
             <div className="relative h-40 w-full bg-secondary/20">
               {voucher.image ? (
                 <Image 
@@ -153,7 +166,7 @@ export default function ShopPage() {
               </div>
             </div>
             <CardHeader className="pb-2">
-              <CardTitle className="text-lg leading-tight mb-1">{voucher.name}</CardTitle>
+              <CardTitle className="text-lg leading-tight mb-1 font-headline">{voucher.name}</CardTitle>
               <CardDescription className="text-xs line-clamp-2">{voucher.description}</CardDescription>
             </CardHeader>
             <CardContent className="py-2 flex-grow">
@@ -164,7 +177,7 @@ export default function ShopPage() {
             </CardContent>
             <CardFooter className="pt-0">
               <Button 
-                className="w-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground font-bold"
+                className="w-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground font-bold rounded-xl transition-colors"
                 onClick={() => handleRedeem(voucher)}
                 disabled={points < voucher.cost}
               >
@@ -176,26 +189,29 @@ export default function ShopPage() {
       </div>
 
       {filteredVouchers.length === 0 && (
-        <div className="text-center py-20 bg-white rounded-3xl border border-dashed">
-          <ShoppingBag className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-          <p className="text-muted-foreground">No vouchers found in this category.</p>
+        <div className="text-center py-20 bg-white rounded-3xl border border-dashed flex flex-col items-center">
+          <ShoppingBag className="h-12 w-12 text-muted-foreground mb-4 opacity-20" />
+          <p className="text-muted-foreground font-medium">No vouchers found matching your search.</p>
+          <Button variant="link" onClick={() => {setSearchQuery(''); setFilter('All');}} className="text-primary mt-2">
+            Clear all filters
+          </Button>
         </div>
       )}
 
       <section className="bg-primary/5 rounded-3xl p-8 border border-primary/10 flex flex-col md:flex-row items-center justify-between gap-8 mt-12">
-        <div className="max-w-md">
-          <h3 className="text-2xl font-bold font-headline mb-3 text-primary-foreground bg-primary inline-block px-3 py-1 rounded-lg">Coming Soon!</h3>
+        <div className="max-w-md text-center md:text-left">
+          <h3 className="text-2xl font-bold font-headline mb-3 text-primary">Coming Soon!</h3>
           <p className="text-foreground/80 leading-relaxed">
             We're partnering with more local gyms and supplement brands to bring you even bigger rewards. Keep crushing those quizzes!
           </p>
         </div>
         <div className="flex -space-x-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="w-16 h-16 rounded-full border-4 border-white bg-secondary flex items-center justify-center overflow-hidden">
+            <div key={i} className="w-16 h-16 rounded-full border-4 border-white bg-secondary flex items-center justify-center overflow-hidden shadow-sm">
                <Image src={`https://picsum.photos/seed/buddy${i}/100/100`} alt="partner" width={100} height={100} />
             </div>
           ))}
-          <div className="w-16 h-16 rounded-full border-4 border-white bg-primary text-primary-foreground flex items-center justify-center font-bold">
+          <div className="w-16 h-16 rounded-full border-4 border-white bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-sm">
             +10
           </div>
         </div>

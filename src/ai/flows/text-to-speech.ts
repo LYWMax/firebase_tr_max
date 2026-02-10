@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -11,7 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import wav from 'wav';
+import * as wav from 'wav';
 import { googleAI } from '@genkit-ai/google-genai';
 
 const TTSInputSchema = z.object({
@@ -88,7 +87,7 @@ async function toWav(
 
     let bufs: Buffer[] = [];
     writer.on('error', reject);
-    writer.on('data', function (d) {
+    writer.on('data', function (d: Buffer) {
       bufs.push(d);
     });
     writer.on('end', function () {

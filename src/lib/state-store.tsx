@@ -6,10 +6,15 @@ import { type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 
 const STORAGE_KEY = 'nutriguide_points';
 const MEAL_KEY = 'nutriguide_last_meal';
+const MEALS_HISTORY_KEY = 'nutriguide_meals_history';
 const VOUCHERS_KEY = 'nutriguide_redeemed_vouchers';
 const PROFILE_KEY = 'nutriguide_user_profile';
 
-export type MealContextData = AnalyzeMealOutput & { image?: string; timestamp: number };
+export type MealContextData = AnalyzeMealOutput & { 
+  id: string; 
+  image?: string; 
+  timestamp: number;
+};
 
 export type RedeemedVoucher = {
   id: string;
@@ -49,7 +54,9 @@ type GlobalContextType = {
   addPoints: (amount: number) => void;
   spendPoints: (amount: number) => boolean;
   lastMeal: MealContextData | null;
+  meals: MealContextData[];
   setLastMeal: (meal: MealContextData | null) => void;
+  addMealToHistory: (meal: MealContextData) => void;
   clearLastMeal: () => void;
   vouchers: RedeemedVoucher[];
   addRedeemedVoucher: (voucher: any) => void;
@@ -63,6 +70,7 @@ const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
 export function PointsProvider({ children }: { children: ReactNode }) {
   const [points, setPoints] = useState<number>(0);
   const [lastMeal, setLastMealState] = useState<MealContextData | null>(null);
+  const [meals, setMeals] = useState<MealContextData[]>([]);
   const [vouchers, setVouchers] = useState<RedeemedVoucher[]>([]);
   const [userProfile, setUserProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -79,6 +87,15 @@ export function PointsProvider({ children }: { children: ReactNode }) {
         setLastMealState(JSON.parse(savedMeal));
       } catch (e) {
         console.error("Failed to parse saved meal", e);
+      }
+    }
+
+    const savedHistory = localStorage.getItem(MEALS_HISTORY_KEY);
+    if (savedHistory) {
+      try {
+        setMeals(JSON.parse(savedHistory));
+      } catch (e) {
+        console.error("Failed to parse meal history", e);
       }
     }
 
@@ -130,6 +147,7 @@ export function PointsProvider({ children }: { children: ReactNode }) {
     if (meal) {
       try {
         localStorage.setItem(MEAL_KEY, JSON.stringify(meal));
+        addMealToHistory(meal);
       } catch (e) {
         try {
           const { image, ...mealWithoutImage } = meal;
@@ -141,6 +159,23 @@ export function PointsProvider({ children }: { children: ReactNode }) {
     } else {
       localStorage.removeItem(MEAL_KEY);
     }
+  };
+
+  const addMealToHistory = (meal: MealContextData) => {
+    setMeals(prev => {
+      // Avoid duplicates based on ID or very close timestamps
+      const exists = prev.some(m => m.id === meal.id);
+      if (exists) return prev;
+      
+      const newVal = [meal, ...prev];
+      try {
+        localStorage.setItem(MEALS_HISTORY_KEY, JSON.stringify(newVal));
+      } catch (e) {
+        // If history is too large, we might need to prune it
+        console.error("Failed to save meal history to localStorage", e);
+      }
+      return newVal;
+    });
   };
 
   const clearLastMeal = () => setLastMeal(null);
@@ -184,7 +219,9 @@ export function PointsProvider({ children }: { children: ReactNode }) {
       addPoints, 
       spendPoints, 
       lastMeal, 
+      meals,
       setLastMeal, 
+      addMealToHistory,
       clearLastMeal,
       vouchers,
       addRedeemedVoucher,

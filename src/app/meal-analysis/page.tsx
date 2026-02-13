@@ -25,12 +25,13 @@ import {
   ChevronDown,
   ChevronUp,
   FileText,
-  AlignLeft
+  AlignLeft,
+  LayoutDashboard
 } from "lucide-react";
 import { analyzeMeal, type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { usePoints } from "@/lib/state-store.tsx";
+import { usePoints, type MealContextData } from "@/lib/state-store.tsx";
 import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
 
 type ProcessingStep = {
@@ -48,7 +49,7 @@ const STEPS: ProcessingStep[] = [
 export default function MealAnalysisPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addPoints, setLastMeal } = usePoints();
+  const { addPoints, setLastMeal, lastMeal } = usePoints();
   const [image, setImage] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
@@ -59,6 +60,14 @@ export default function MealAnalysisPage() {
   const [quizFinished, setQuizFinished] = useState(false);
   const [assessmentView, setAssessmentView] = useState<'short' | 'detailed'>('short');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync from global lastMeal if available on mount
+  useEffect(() => {
+    if (lastMeal && !result && !isAnalyzing) {
+      setResult(lastMeal);
+      setImage(lastMeal.image || null);
+    }
+  }, [lastMeal]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -102,6 +111,7 @@ export default function MealAnalysisPage() {
       setResult(data);
       setLastMeal({
         ...data,
+        id: Math.random().toString(36).substring(7),
         image,
         timestamp: Date.now()
       });
@@ -154,9 +164,19 @@ export default function MealAnalysisPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 py-4 animate-in fade-in duration-700">
-      <div className="text-center space-y-2">
-        <h1 className="text-4xl font-black font-headline text-primary tracking-tight">NutriGuide Meal Lab</h1>
-        <p className="text-muted-foreground text-lg">Upload your plate for scientific analysis and instant learning.</p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="text-left space-y-2">
+          <h1 className="text-4xl font-black font-headline text-primary tracking-tight">NutriGuide Meal Lab</h1>
+          <p className="text-muted-foreground text-lg">Scientific plate analysis and instant nutritional coaching.</p>
+        </div>
+        <Button 
+          variant="outline" 
+          className="rounded-xl border-primary/20 gap-2 h-10 font-bold"
+          onClick={() => router.push('/meal-plan')}
+        >
+          <LayoutDashboard className="h-4 w-4" />
+          Meal Dashboard
+        </Button>
       </div>
 
       {!result && !isAnalyzing ? (

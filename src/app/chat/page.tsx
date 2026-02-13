@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,7 +28,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
-  FlaskConical
+  FlaskConical,
+  ExternalLink
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -203,6 +206,7 @@ function ChatInterface() {
       
       setLastMeal({
         ...result,
+        id: Math.random().toString(36).substring(7),
         image: imageUrl,
         timestamp: Date.now()
       });
@@ -214,14 +218,14 @@ function ChatInterface() {
 
       toast({
         title: "Uploaded to Meal Lab ✅",
-        description: "Analysis complete. This meal is now your active coaching context.",
+        description: "Analysis complete. You can now view the full details in the dashboard.",
       });
 
       // Optional: Add an automated assistant follow-up
       const followUp: Message = {
         id: (Date.now() + 2).toString(),
         role: 'assistant',
-        content: `I've analyzed that image in the Meal Lab! It looks like you've got ${result.detectedFoods.join(', ')}. Would you like to know more about its nutritional balance?`
+        content: `I've analyzed that image! It looks like you've got ${result.detectedFoods.join(', ')}. I've added it to your Meal Plan dashboard for a detailed review.`
       };
       updateSessionMessages(activeSessionId, [...activeSession!.messages.map(m => 
         m.id === msgId ? { ...m, isAddedToMealPlan: true } : m
@@ -231,7 +235,7 @@ function ChatInterface() {
       console.error(error);
       toast({
         title: "Analysis Failed",
-        description: "Could not process the Meal Lab analysis for this image.",
+        description: "Could not process the analysis for this image.",
         variant: "destructive"
       });
     } finally {
@@ -303,7 +307,7 @@ function ChatInterface() {
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `I've generated this inspiration for: "${promptText}". Would you like to upload this to the Meal Lab for nutritional analysis?`,
+        content: `I've generated this inspiration for: "${promptText}". Would you like to analyze this and add it to your Meal Plan?`,
         type: 'generated',
         imagePreview: result.imageUrl
       };
@@ -442,6 +446,14 @@ function ChatInterface() {
                 <p className="text-xs text-muted-foreground mt-1">NutriGuide AI Coach</p>
              </div>
           </div>
+          <div className="flex items-center gap-2">
+            <Link href="/meal-plan">
+              <Button variant="ghost" size="sm" className="rounded-lg text-xs gap-1.5 h-8 font-bold text-primary hover:bg-primary/5">
+                <History className="h-3.5 w-3.5" />
+                Meal History
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {lastMeal && (
@@ -455,19 +467,25 @@ function ChatInterface() {
                 )}
               </div>
               <div className="text-xs truncate">
-                <p className="font-bold text-primary">Discussing analyzed meal</p>
+                <p className="font-bold text-primary">Active Analysis</p>
                 <p className="text-muted-foreground opacity-70 truncate">{lastMeal.detectedFoods.join(', ')}</p>
               </div>
             </div>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-8 w-8 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
-              onClick={clearLastMeal}
-              title="Clear context"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Link href="/meal-analysis">
+                <Button variant="outline" size="sm" className="h-7 text-[10px] font-bold border-primary/20 rounded-lg">
+                  View Full Report
+                </Button>
+              </Link>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-7 w-7 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                onClick={clearLastMeal}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         )}
 
@@ -515,7 +533,7 @@ function ChatInterface() {
                                 disabled={isAnalyzingGenerated}
                              >
                                {isAnalyzingGenerated ? <Loader2 className="h-3 w-3 animate-spin" /> : <FlaskConical className="h-3 w-3" />}
-                               Upload to Meal Lab
+                               Analyze & Save
                              </Button>
                              <Button 
                                 variant="outline" 
@@ -529,10 +547,18 @@ function ChatInterface() {
                            </div>
                         )}
 
-                        {msg.isAddedToMealPlan && msg.type === 'generated' && (
-                          <div className="mt-2 flex items-center gap-1.5 text-primary text-[10px] font-bold bg-primary/5 px-2 py-1 rounded-md border border-primary/10 w-fit">
-                             <Check className="h-3 w-3" />
-                             Context updated from Meal Lab
+                        {msg.isAddedToMealPlan && (
+                          <div className="mt-3 flex flex-col gap-2">
+                             <div className="flex items-center gap-1.5 text-primary text-[10px] font-bold bg-primary/5 px-2 py-1 rounded-md border border-primary/10 w-fit">
+                                <Check className="h-3 w-3" />
+                                Added to Meal Plan
+                             </div>
+                             <Link href="/meal-analysis">
+                                <Button variant="outline" size="sm" className="h-8 rounded-lg text-[10px] font-bold border-primary/20 gap-1.5 hover:bg-primary/5">
+                                   <ExternalLink className="h-3 w-3" />
+                                   View Full Dashboard Report
+                                </Button>
+                             </Link>
                           </div>
                         )}
 

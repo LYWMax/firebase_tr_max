@@ -3,14 +3,14 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase, UserCheck, UserPlus, Info } from "lucide-react";
+import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase, UserCheck, UserPlus, Info, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePoints } from "@/lib/state-store.tsx";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export default function Home() {
-  const { points, vouchers, userProfile } = usePoints();
+  const { points, vouchers, userProfile, meals } = usePoints();
 
   const isCoreComplete = userProfile.goal && userProfile.activityLevel;
   const isStatsComplete = userProfile.height && userProfile.weight;
@@ -39,7 +39,7 @@ export default function Home() {
              </Link>
           </div>
           <p className="text-lg opacity-90 mb-6">
-            You've earned <span className="font-bold">{points} points</span> so far. Ready to crush your fitness goals today?
+            You've earned <span className="font-bold">{points} points</span> and tracked <span className="font-bold">{meals.length} meals</span>.
           </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/chat">
@@ -48,10 +48,10 @@ export default function Home() {
                 <MessageSquare className="ml-2 h-5 w-5" />
               </Button>
             </Link>
-            <Link href="/backpack">
+            <Link href="/meal-plan">
               <Button size="lg" variant="outline" className="bg-transparent border-white text-white hover:bg-white hover:text-primary transition-all">
-                My Backpack ({vouchers.length})
-                <Briefcase className="ml-2 h-5 w-5" />
+                My Meal Plan
+                <TrendingUp className="ml-2 h-5 w-5" />
               </Button>
             </Link>
           </div>
@@ -87,15 +87,15 @@ export default function Home() {
         <Card className="hover:shadow-md transition-shadow">
           <CardHeader>
             <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-2">
-              <Camera className="text-primary h-6 w-6" />
+              <Utensils className="text-primary h-6 w-6" />
             </div>
-            <CardTitle>AI Meal Analysis</CardTitle>
-            <CardDescription>Upload a photo of your plate for instant nutritional feedback and advice.</CardDescription>
+            <CardTitle>Meal Lab</CardTitle>
+            <CardDescription>Scientific analysis of your plate for nutritional impact and health scoring.</CardDescription>
           </CardHeader>
           <CardContent>
             <Link href="/meal-analysis">
               <Button variant="ghost" className="p-0 text-primary hover:text-primary hover:bg-transparent">
-                Analyze Meal <ChevronRight className="ml-1 h-4 w-4" />
+                Go to Lab <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </Link>
           </CardContent>
@@ -104,15 +104,15 @@ export default function Home() {
         <Card className="hover:shadow-md transition-shadow">
           <CardHeader>
             <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center mb-2">
-              <Trophy className="text-accent h-6 w-6" />
+              <TrendingUp className="text-accent h-6 w-6" />
             </div>
-            <CardTitle>Daily Quizzes</CardTitle>
-            <CardDescription>Test your knowledge and earn points for vouchers.</CardDescription>
+            <CardTitle>Meal Plan Dashboard</CardTitle>
+            <CardDescription>View your full history of analyzed meals and nutritional trends.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/quizzes">
+            <Link href="/meal-plan">
               <Button variant="ghost" className="p-0 text-accent hover:text-accent hover:bg-transparent">
-                View Quizzes <ChevronRight className="ml-1 h-4 w-4" />
+                View Dashboard <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </Link>
           </CardContent>
@@ -121,15 +121,15 @@ export default function Home() {
         <Card className="hover:shadow-md transition-shadow">
           <CardHeader>
             <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mb-2">
-              <Briefcase className="text-foreground h-6 w-6" />
+              <Trophy className="text-foreground h-6 w-6" />
             </div>
-            <CardTitle>My Backpack</CardTitle>
-            <CardDescription>View and claim your active fitness vouchers and rewards.</CardDescription>
+            <CardTitle>Challenges & Quizzes</CardTitle>
+            <CardDescription>Earn points for every meal analyzed and quiz completed.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/backpack">
+            <Link href="/quizzes">
               <Button variant="ghost" className="p-0 text-foreground hover:bg-transparent">
-                View Vouchers <ChevronRight className="ml-1 h-4 w-4" />
+                Take Quiz <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </Link>
           </CardContent>
@@ -143,25 +143,25 @@ export default function Home() {
             <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
               <MessageSquare className="h-6 w-6 text-primary" />
             </div>
-            <span className="text-sm font-medium">Ask Question</span>
+            <span className="text-sm font-medium">Ask Coach</span>
           </Link>
           <Link href="/meal-analysis" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
             <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
-              <Utensils className="h-6 w-6 text-primary" />
+              <Camera className="h-6 w-6 text-primary" />
             </div>
-            <span className="text-sm font-medium">Meal Lab</span>
+            <span className="text-sm font-medium">Analyze Plate</span>
+          </Link>
+          <Link href="/meal-plan" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
+            <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
+              <TrendingUp className="h-6 w-6 text-primary" />
+            </div>
+            <span className="text-sm font-medium">Dashboard</span>
           </Link>
           <Link href="/shop" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
             <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
               <ShoppingBag className="h-6 w-6 text-primary" />
             </div>
-            <span className="text-sm font-medium">Shop Rewards</span>
-          </Link>
-          <Link href="/backpack" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
-            <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
-              <Briefcase className="h-6 w-6 text-primary" />
-            </div>
-            <span className="text-sm font-medium">My Backpack</span>
+            <span className="text-sm font-medium">Rewards Shop</span>
           </Link>
         </div>
       </section>

@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils, Briefcase, Settings } from 'lucide-react';
+import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils, Briefcase, Settings, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePoints } from '@/lib/state-store.tsx';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,7 @@ const navItems = [
   { label: 'Home', href: '/', icon: Home },
   { label: 'Chat', href: '/chat', icon: MessageSquare },
   { label: 'Meal Lab', href: '/meal-analysis', icon: Utensils },
+  { label: 'Meal Plan', href: '/meal-plan', icon: TrendingUp },
   { label: 'Quizzes', href: '/quizzes', icon: Trophy },
   { label: 'Shop', href: '/shop', icon: ShoppingBag },
   { label: 'Backpack', href: '/backpack', icon: Briefcase },

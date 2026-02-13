@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -25,7 +26,8 @@ import {
   History,
   Check,
   FlaskConical,
-  ExternalLink
+  ExternalLink,
+  ChevronRight
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -48,7 +50,8 @@ import {
   serverTimestamp,
   Firestore,
   setDoc,
-  addDoc
+  addDoc,
+  deleteDoc
 } from 'firebase/firestore';
 import { 
   useUser, 
@@ -70,7 +73,7 @@ import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
 
 function ChatInterface() {
   const { toast } = useToast();
-  const { lastMeal, clearLastMeal, setLastMeal } = usePoints();
+  const { lastMeal, setLastMeal } = usePoints();
   const { user, isUserLoading: isAuthLoading } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
@@ -153,6 +156,17 @@ function ChatInterface() {
     });
   };
 
+  const deleteSession = async (e: React.MouseEvent, sessionId: string) => {
+    e.stopPropagation();
+    if (!firestore || !user) return;
+    const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId);
+    await deleteDoc(sessionRef);
+    if (activeSessionId === sessionId) {
+      setActiveSessionId(null);
+    }
+    toast({ title: "Session deleted" });
+  };
+
   const scrollToBottom = () => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -177,7 +191,7 @@ function ChatInterface() {
     }
   };
 
-  const saveMessage = async (role: 'user' | 'bot', text: string, type: string = 'text', image?: string) => {
+  const saveMessage = async (role: 'user' | 'bot', text: string, image?: string) => {
     if (!firestore || !user || !activeSessionId) return;
     
     const messageId = Date.now().toString();
@@ -201,7 +215,7 @@ function ChatInterface() {
     }
   };
 
-  const handleAddToMealPlan = async (msgId: string, imageUrl: string) => {
+  const handleAddToMealPlan = async (imageUrl: string) => {
     if (!activeSessionId || !user) return;
     
     setIsAnalyzingGenerated(true);
@@ -222,11 +236,11 @@ function ChatInterface() {
       });
 
       toast({
-        title: "Uploaded to Meal Lab ✅",
-        description: "Analysis complete. View details in the dashboard.",
+        title: "Added to Meal Lab!",
+        description: "Your generated meal has been analyzed and saved.",
       });
 
-      await saveMessage('bot', `I've analyzed that image! It looks like you've got ${result.detectedFoods.join(', ')}. I've added it to your Meal Plan dashboard.`);
+      await saveMessage('bot', `I've analyzed that generated meal! It contains ${result.detectedFoods.join(', ')}. You can see the full report in the Meal Plan dashboard.`);
 
     } catch (error: any) {
       console.error(error);
@@ -244,12 +258,12 @@ function ChatInterface() {
 
     const promptText = input;
     setInput('');
-    await saveMessage('user', `Generate image: ${promptText}`);
+    await saveMessage('user', `Visualize: ${promptText}`);
     setIsGenerating(true);
 
     try {
       const result = await generateImage({ prompt: promptText });
-      await saveMessage('bot', `I've generated this inspiration for: "${promptText}".`, 'generated', result.imageUrl);
+      await saveMessage('bot', `Here is your visual inspiration for: "${promptText}".`, result.imageUrl);
     } catch (error: any) {
       await saveMessage('bot', error.message || "I couldn't generate that image right now.");
     } finally {
@@ -266,12 +280,11 @@ function ChatInterface() {
     setSelectedImage(null);
     setIsTyping(true);
 
-    await saveMessage('user', currentInput, currentImage ? 'image' : 'text', currentImage || undefined);
+    await saveMessage('user', currentInput, currentImage || undefined);
 
     const profile = getUserProfile();
     const profileSummary = formatUserProfileForAI(profile);
 
-    // Map history for Genkit
     const history = messages?.map(m => ({
       role: m.sender === 'user' ? 'user' as const : 'model' as const,
       content: m.messageText
@@ -297,119 +310,170 @@ function ChatInterface() {
 
       await saveMessage('bot', botResponse);
     } catch (error: any) {
-      await saveMessage('bot', "Oops! Something went wrong.");
+      await saveMessage('bot', "I'm having trouble connecting right now.");
     } finally {
       setIsTyping(false);
     }
   };
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden rounded-[2rem] border bg-white/50 backdrop-blur-sm shadow-2xl">
-      <Sidebar className="border-r border-primary/10 bg-white/30 backdrop-blur-md hidden md:flex" collapsible="none">
-        <SidebarHeader className="p-4 border-b border-primary/10">
-          <Button onClick={createNewChat} className="w-full rounded-xl gap-2 font-bold shadow-lg shadow-primary/20">
-            <Plus className="h-4 w-4" /> New Chat
+    <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden rounded-[2.5rem] border bg-white/40 backdrop-blur-xl shadow-2xl">
+      <Sidebar className="border-r border-primary/10 bg-white/20 hidden md:flex" collapsible="none">
+        <SidebarHeader className="p-6 border-b border-primary/5">
+          <Button onClick={createNewChat} className="w-full h-12 rounded-2xl gap-2 font-black shadow-xl shadow-primary/20">
+            <Plus className="h-5 w-5" /> New Session
           </Button>
         </SidebarHeader>
         <SidebarContent>
           <ScrollArea className="h-full">
-            <SidebarMenu className="p-2 gap-1">
+            <SidebarMenu className="p-4 gap-2">
               {sessions?.map((s) => (
-                <SidebarMenuItem key={s.id} className="group/menu-item">
+                <SidebarMenuItem key={s.id} className="group/menu-item relative">
                   <SidebarMenuButton 
                     isActive={activeSessionId === s.id}
                     onClick={() => setActiveSessionId(s.id)}
                     className={cn(
-                      "rounded-xl h-12 px-3 transition-all",
-                      activeSessionId === s.id ? "bg-primary/10 text-primary font-bold shadow-sm" : "hover:bg-primary/5"
+                      "rounded-2xl h-14 px-4 transition-all duration-300",
+                      activeSessionId === s.id ? "bg-primary/15 text-primary font-black shadow-inner" : "hover:bg-primary/5"
                     )}
                   >
                     <MessageSquare className="h-4 w-4 shrink-0 opacity-50" />
                     <span className="truncate text-sm">{s.title}</span>
                   </SidebarMenuButton>
+                  <SidebarMenuAction 
+                    onClick={(e) => deleteSession(e, s.id)}
+                    className="opacity-0 group-hover/menu-item:opacity-100 transition-opacity"
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive/50 hover:text-destructive" />
+                  </SidebarMenuAction>
                 </SidebarMenuItem>
               ))}
               {isSessionsLoading && (
-                <div className="p-4 flex justify-center"><Loader2 className="h-4 w-4 animate-spin text-primary" /></div>
+                <div className="p-4 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary opacity-20" /></div>
               )}
             </SidebarMenu>
           </ScrollArea>
         </SidebarContent>
-        <SidebarFooter className="p-4 border-t border-primary/10">
-          <div className="flex items-center gap-2 px-2">
-             <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
-                <History className="h-4 w-4 text-accent" />
+        <SidebarFooter className="p-6 border-t border-primary/5">
+          <div className="flex items-center gap-3 px-2">
+             <div className="w-10 h-10 rounded-2xl bg-accent/20 flex items-center justify-center">
+                <History className="h-5 w-5 text-accent" />
              </div>
              <div className="flex flex-col">
-                <span className="text-[10px] uppercase font-bold text-muted-foreground">Status</span>
-                <span className="text-xs font-black">{user ? "Connected" : "Guest Mode"}</span>
+                <span className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Status</span>
+                <span className="text-xs font-bold">{user ? "Cloud Sync ON" : "Connecting..."}</span>
              </div>
           </div>
         </SidebarFooter>
       </Sidebar>
 
-      <div className="flex-1 flex flex-col relative min-w-0">
-        <div className="flex items-center justify-between p-4 border-b border-primary/10 bg-white/50 backdrop-blur-sm z-10">
-          <div className="flex items-center gap-3">
-             <div className="p-2 bg-primary/10 rounded-lg">
-                <Bot className="h-5 w-5 text-primary" />
+      <div className="flex-1 flex flex-col relative min-w-0 bg-gradient-to-b from-transparent to-white/30">
+        <div className="flex items-center justify-between p-6 border-b border-primary/5 bg-white/40 backdrop-blur-md z-10">
+          <div className="flex items-center gap-4">
+             <div className="p-3 bg-primary/10 rounded-2xl">
+                <Bot className="h-6 w-6 text-primary" />
              </div>
              <div>
-                <h1 className="font-bold text-lg font-headline leading-none">
-                  {sessions?.find(s => s.id === activeSessionId)?.title || "AI Coach"}
+                <h1 className="font-black text-xl font-headline leading-tight">
+                  {sessions?.find(s => s.id === activeSessionId)?.title || "AI Coaching"}
                 </h1>
-                <p className="text-xs text-muted-foreground mt-1">Cloud Sync Enabled</p>
+                <div className="flex items-center gap-2 mt-1">
+                   <Badge variant="outline" className="text-[10px] uppercase font-bold text-green-600 bg-green-50 border-green-100">Live AI</Badge>
+                   {lastMeal && <Badge variant="outline" className="text-[10px] uppercase font-bold text-primary bg-primary/5 border-primary/10">Meal Context Loaded</Badge>}
+                </div>
              </div>
           </div>
         </div>
 
-        <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
-          <div className="max-w-3xl mx-auto space-y-6">
+        <ScrollArea className="flex-1 p-6" ref={scrollAreaRef}>
+          <div className="max-w-3xl mx-auto space-y-8">
             {messages?.map((msg) => (
-              <div key={msg.id} className={cn("flex w-full animate-in fade-in slide-in-from-bottom-2 duration-300", msg.sender === 'user' ? "justify-end" : "justify-start")}>
+              <div key={msg.id} className={cn("flex w-full animate-in fade-in slide-in-from-bottom-4 duration-500", msg.sender === 'user' ? "justify-end" : "justify-start")}>
                 <div className={cn(
-                  "flex gap-3 max-w-[90%] md:max-w-[80%]",
+                  "flex gap-4 max-w-[85%] md:max-w-[75%]",
                   msg.sender === 'user' ? "flex-row-reverse" : "flex-row"
                 )}>
                   <div className={cn(
-                    "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-sm",
-                    msg.sender === 'user' ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
+                    "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-lg border-2",
+                    msg.sender === 'user' ? "bg-accent border-accent/20 text-white" : "bg-primary border-primary/20 text-white"
                   )}>
-                    {msg.sender === 'user' ? <User className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
+                    {msg.sender === 'user' ? <User className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
                   </div>
-                  <div className="space-y-2 flex flex-col">
+                  <div className="space-y-3 flex flex-col items-start">
                     {msg.imageUrl && (
-                      <div className="relative rounded-2xl overflow-hidden shadow-lg border-4 border-white w-64 h-64">
+                      <div className="relative rounded-[2rem] overflow-hidden shadow-2xl border-4 border-white aspect-square w-72 md:w-80 group/img">
                         <Image 
                           src={msg.imageUrl} 
-                          alt="Content" 
+                          alt="AI Content" 
                           fill 
-                          className="object-cover" 
-                          unoptimized={msg.imageUrl.startsWith('data:')}
+                          className="object-cover transition-transform duration-700 group-hover/img:scale-110" 
+                          unoptimized={true}
                         />
+                        {msg.sender === 'bot' && (
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center p-6">
+                            <Button 
+                              onClick={() => handleAddToMealPlan(msg.imageUrl!)}
+                              className="bg-white text-primary hover:bg-secondary rounded-2xl font-black gap-2"
+                              disabled={isAnalyzingGenerated}
+                            >
+                              <FlaskConical className="h-5 w-5" />
+                              Upload to Meal Lab
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     )}
+                    
                     <div className={cn(
-                      "p-4 rounded-[1.5rem] shadow-sm relative group/msg",
+                      "p-5 rounded-[2rem] shadow-sm relative",
                       msg.sender === 'user' 
                         ? "bg-accent/5 border border-accent/20 rounded-tr-none text-right" 
                         : "bg-white border border-primary/10 rounded-tl-none"
                     )}>
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.messageText}</p>
+                      <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap font-medium">{msg.messageText}</p>
                     </div>
+
+                    {msg.sender === 'bot' && msg.imageUrl && (
+                       <Card className="w-full border-none shadow-xl bg-primary/5 rounded-[2rem] overflow-hidden animate-in fade-in zoom-in duration-500">
+                         <CardContent className="p-6 flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                               <div className="p-3 bg-primary/10 rounded-2xl">
+                                  <Utensils className="h-6 w-6 text-primary" />
+                               </div>
+                               <div>
+                                  <p className="font-black text-sm text-primary">Found a meal?</p>
+                                  <p className="text-xs text-muted-foreground">Analyze this image for nutritional stats.</p>
+                               </div>
+                            </div>
+                            <Button 
+                              size="sm" 
+                              onClick={() => handleAddToMealPlan(msg.imageUrl!)}
+                              className="rounded-xl font-bold bg-primary shadow-lg shadow-primary/25 gap-2"
+                              disabled={isAnalyzingGenerated}
+                            >
+                              {isAnalyzingGenerated ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
+                              Start Analysis
+                            </Button>
+                         </CardContent>
+                       </Card>
+                    )}
                   </div>
                 </div>
               </div>
             ))}
             {(isTyping || isGenerating || isAnalyzingGenerated) && (
-              <div className="flex gap-3 justify-start items-center">
-                 <div className="w-10 h-10 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-                    <Bot className="h-5 w-5" />
+              <div className="flex gap-4 justify-start items-center">
+                 <div className="w-11 h-11 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg border-2 border-primary/20">
+                    <Bot className="h-6 w-6" />
                   </div>
-                  <div className="bg-white p-4 rounded-[1.5rem] rounded-tl-none border border-primary/10 flex items-center gap-3 shadow-sm">
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-sm text-muted-foreground font-medium italic">
-                      {isGenerating ? "Visualizing inspiration..." : isAnalyzingGenerated ? "Analyzing in Meal Lab..." : "NutriGuide is thinking..."}
+                  <div className="bg-white p-5 rounded-[2rem] rounded-tl-none border border-primary/10 flex items-center gap-4 shadow-xl">
+                    <div className="flex gap-1">
+                       <span className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
+                       <span className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]" />
+                       <span className="w-2 h-2 bg-primary rounded-full animate-bounce" />
+                    </div>
+                    <span className="text-sm text-muted-foreground font-black uppercase tracking-widest italic">
+                      {isGenerating ? "Visualizing..." : isAnalyzingGenerated ? "Analyzing Lab Data..." : "NutriGuide is thinking..."}
                     </span>
                   </div>
               </div>
@@ -417,33 +481,57 @@ function ChatInterface() {
           </div>
         </ScrollArea>
 
-        <div className="p-6 border-t bg-white/50 backdrop-blur-md">
+        <div className="p-8 bg-white/60 backdrop-blur-xl border-t border-primary/5">
           <div className="max-w-3xl mx-auto">
             {selectedImage && (
-              <div className="mb-4 relative inline-block animate-in zoom-in duration-200">
-                <div className="h-24 w-24 relative rounded-2xl border-4 border-primary/20 shadow-xl overflow-hidden">
-                  <Image src={selectedImage} alt="Selected" fill className="object-cover" unoptimized={true} />
+              <div className="mb-6 relative inline-block animate-in zoom-in duration-300">
+                <div className="h-32 w-32 relative rounded-[2rem] border-4 border-primary/20 shadow-2xl overflow-hidden">
+                  <Image src={selectedImage} alt="Selection" fill className="object-cover" unoptimized={true} />
                 </div>
-                <button onClick={() => setSelectedImage(null)} className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1.5 shadow-lg"><X className="h-3 w-3" /></button>
+                <button 
+                  onClick={() => setSelectedImage(null)} 
+                  className="absolute -top-3 -right-3 bg-destructive text-white rounded-full p-2 shadow-xl hover:scale-110 transition-transform"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             )}
             
-            <div className="flex gap-3 items-end">
+            <div className="flex gap-4 items-end">
               <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageSelect} />
-              <div className="flex gap-2 shrink-0">
-                <Button variant="outline" size="icon" className="h-12 w-12 border-primary/20 rounded-2xl" onClick={() => fileInputRef.current?.click()}><ImageIcon className="h-6 w-6 text-primary" /></Button>
-                <Button variant="outline" size="icon" className="h-12 w-12 border-accent/20 rounded-2xl" onClick={handleGenerateImage} disabled={isGenerating || isTyping}><Sparkles className="h-6 w-6 text-accent" /></Button>
+              <div className="flex gap-3 shrink-0">
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-14 w-14 border-primary/10 rounded-[1.5rem] bg-white hover:bg-primary/5 transition-all shadow-sm" 
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <ImageIcon className="h-6 w-6 text-primary" />
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-14 w-14 border-accent/10 rounded-[1.5rem] bg-white hover:bg-accent/5 transition-all shadow-sm" 
+                  onClick={handleGenerateImage} 
+                  disabled={isGenerating || isTyping}
+                >
+                  <Sparkles className="h-6 w-6 text-accent" />
+                </Button>
               </div>
-              <div className="relative flex-1">
+              <div className="relative flex-1 group">
                 <Input
-                  placeholder="Ask your AI coach anything..."
+                  placeholder="Chat with your coach or generate inspiration..."
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                  className="pr-12 bg-white/80 border-primary/10 h-12 rounded-2xl text-base"
+                  className="pr-16 bg-white border-primary/10 h-14 rounded-[1.5rem] text-lg font-medium shadow-inner transition-all focus:ring-4 focus:ring-primary/10"
                 />
-                <Button onClick={handleSend} disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} className="absolute right-1.5 top-1.5 h-9 w-9 p-0 rounded-xl">
-                  <Send className="h-4 w-4" />
+                <Button 
+                  onClick={handleSend} 
+                  disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} 
+                  className="absolute right-2 top-2 h-10 w-10 p-0 rounded-2xl shadow-lg transition-transform hover:scale-105 active:scale-95"
+                >
+                  <Send className="h-5 w-5" />
                 </Button>
               </div>
             </div>

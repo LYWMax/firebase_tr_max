@@ -1,9 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,16 +16,11 @@ import {
   Loader2, 
   X,
   Sparkles,
-  AlertCircle,
-  Volume2,
   Utensils,
   Trash2,
   Plus,
   History,
-  Check,
-  FlaskConical,
-  ExternalLink,
-  ChevronRight
+  FlaskConical
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -38,8 +31,7 @@ import {
   SidebarMenuButton,
   SidebarMenuAction,
   SidebarProvider,
-  SidebarFooter,
-  useSidebar
+  SidebarFooter
 } from "@/components/ui/sidebar";
 import { 
   collection, 
@@ -47,10 +39,7 @@ import {
   query, 
   orderBy, 
   limit, 
-  serverTimestamp,
-  Firestore,
   setDoc,
-  addDoc,
   deleteDoc
 } from 'firebase/firestore';
 import { 
@@ -64,12 +53,46 @@ import {
 import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitness-questions";
 import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
 import { generateImage } from "@/ai/flows/generate-image";
-import { textToSpeech } from "@/ai/flows/text-to-speech";
 import { analyzeMeal } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { usePoints } from "@/lib/state-store.tsx";
 import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
+import Image from 'next/image';
+
+/**
+ * Utility to compress data URIs to ensure they fit within Firestore's 1MB limit.
+ */
+async function compressImage(dataUri: string, maxWidth = 800, quality = 0.7): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new (window as any).Image();
+    img.src = dataUri;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUri);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      // Using JPEG for better compression of photos
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUri);
+  });
+}
 
 function ChatInterface() {
   const { toast } = useToast();
@@ -89,7 +112,6 @@ function ChatInterface() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  // Initialize Anonymous Auth if not logged in
   useEffect(() => {
     if (!isAuthLoading && !user && !isLoggingIn) {
       setIsLoggingIn(true);
@@ -97,7 +119,6 @@ function ChatInterface() {
     }
   }, [user, isAuthLoading, auth, isLoggingIn]);
 
-  // Firestore Sessions Query
   const sessionsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -109,7 +130,6 @@ function ChatInterface() {
 
   const { data: sessions, isLoading: isSessionsLoading } = useCollection(sessionsQuery);
 
-  // Firestore Messages Query
   const messagesQuery = useMemoFirebase(() => {
     if (!firestore || !user || !activeSessionId) return null;
     return query(
@@ -120,7 +140,6 @@ function ChatInterface() {
 
   const { data: messages } = useCollection(messagesQuery);
 
-  // Set first session as active if none selected
   useEffect(() => {
     if (sessions && sessions.length > 0 && !activeSessionId) {
       setActiveSessionId(sessions[0].id);
@@ -143,7 +162,6 @@ function ChatInterface() {
     await setDoc(sessionRef, sessionData);
     setActiveSessionId(sessionId);
 
-    // Initial bot message
     const messageId = Date.now().toString();
     const msgRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId, 'messages', messageId);
     await setDoc(msgRef, {
@@ -184,8 +202,11 @@ function ChatInterface() {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelectedImage(reader.result as string);
+      reader.onloadend = async () => {
+        const rawBase64 = reader.result as string;
+        // Pre-compress on selection to avoid memory/storage issues early
+        const compressed = await compressImage(rawBase64);
+        setSelectedImage(compressed);
       };
       reader.readAsDataURL(file);
     }
@@ -193,6 +214,12 @@ function ChatInterface() {
 
   const saveMessage = async (role: 'user' | 'bot', text: string, image?: string) => {
     if (!firestore || !user || !activeSessionId) return;
+    
+    let processedImage = image;
+    // Ensure any image stored in Firestore is compressed below the 1MB document limit
+    if (image && image.startsWith('data:') && image.length > 500000) {
+      processedImage = await compressImage(image);
+    }
     
     const messageId = Date.now().toString();
     const msgRef = doc(firestore, 'users', user.uid, 'chatSessions', activeSessionId, 'messages', messageId);
@@ -204,10 +231,9 @@ function ChatInterface() {
       timestamp: new Date().toISOString(),
       sender: role,
       messageText: text,
-      imageUrl: image || null
+      imageUrl: processedImage || null
     });
 
-    // Update session title if it's the first user message
     if (role === 'user' && sessions?.find(s => s.id === activeSessionId)?.title === 'New Coaching Session') {
       const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', activeSessionId);
       const title = text.slice(0, 30) + (text.length > 30 ? '...' : '');
@@ -263,7 +289,9 @@ function ChatInterface() {
 
     try {
       const result = await generateImage({ prompt: promptText });
-      await saveMessage('bot', `Here is your visual inspiration for: "${promptText}".`, result.imageUrl);
+      // Compress the generated output immediately before saving to Firestore
+      const compressedUrl = await compressImage(result.imageUrl);
+      await saveMessage('bot', `Here is your visual inspiration for: "${promptText}".`, compressedUrl);
     } catch (error: any) {
       await saveMessage('bot', error.message || "I couldn't generate that image right now.");
     } finally {

@@ -33,6 +33,39 @@ import { useToast } from "@/hooks/use-toast";
 import { usePoints } from "@/lib/state-store.tsx";
 import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
 
+/**
+ * Utility to compress data URIs to ensure they fit within storage limits.
+ */
+async function compressImage(dataUri: string, maxWidth = 800, quality = 0.7): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new (window as any).Image();
+    img.src = dataUri;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUri);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUri);
+  });
+}
+
 type ProcessingStep = {
   id: number;
   label: string;
@@ -81,8 +114,10 @@ export default function MealAnalysisPage() {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setImage(reader.result as string);
+      reader.onloadend = async () => {
+        const rawBase64 = reader.result as string;
+        const compressed = await compressImage(rawBase64);
+        setImage(compressed);
         setResult(null);
         setActiveStep(0);
         setShowQuiz(false);
@@ -187,7 +222,7 @@ export default function MealAnalysisPage() {
                   alt="Selected meal" 
                   fill 
                   className="object-cover"
-                  unoptimized={image.startsWith('data:')}
+                  unoptimized={true}
                 />
                 <button 
                   className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg hover:bg-destructive/90 transition-all"
@@ -292,7 +327,7 @@ export default function MealAnalysisPage() {
                       alt="Analyzed meal" 
                       fill 
                       className="object-cover"
-                      unoptimized={image.startsWith('data:')}
+                      unoptimized={true}
                     />
                   ) : (
                     <Utensils className="h-10 w-10 text-muted-foreground opacity-20" />

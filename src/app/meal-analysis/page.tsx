@@ -18,7 +18,8 @@ import {
   X,
   Trophy,
   BrainCircuit,
-  MessageSquareShare
+  MessageSquareShare,
+  Info
 } from "lucide-react";
 import { analyzeMeal, type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
@@ -158,17 +159,15 @@ export default function MealAnalysisPage() {
             {image ? (
               <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
                 <img src={image} alt="Selected meal" className="object-cover w-full h-full" />
-                <Button 
-                  variant="destructive" 
-                  size="icon" 
-                  className="absolute top-2 right-2 rounded-full h-8 w-8"
+                <button 
+                  className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg hover:bg-destructive/90 transition-all"
                   onClick={(e) => {
                     e.stopPropagation();
                     setImage(null);
                   }}
                 >
                   <X className="h-4 w-4" />
-                </Button>
+                </button>
               </div>
             ) : (
               <div 
@@ -324,7 +323,10 @@ export default function MealAnalysisPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-none shadow-xl rounded-[2rem] bg-primary text-primary-foreground">
+              <Card className="border-none shadow-xl rounded-[2rem] bg-primary text-primary-foreground relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-10">
+                  <Zap className="w-24 h-24" />
+                </div>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Zap className="h-5 w-5 text-white" />
@@ -338,6 +340,10 @@ export default function MealAnalysisPage() {
                       <span className="text-sm font-medium">{action}</span>
                     </div>
                   ))}
+                  <div className="pt-4 flex items-center gap-2 text-[10px] text-white/60 font-bold uppercase tracking-widest">
+                    <Info className="h-3 w-3" />
+                    Recommendations personalized using your Settings
+                  </div>
                 </CardContent>
               </Card>
            </div>

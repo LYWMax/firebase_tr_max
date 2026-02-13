@@ -81,7 +81,7 @@ const STEPS: ProcessingStep[] = [
 export default function MealAnalysisPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addPoints, setLastMeal, lastMeal } = usePoints();
+  const { addPoints, setLastMeal, lastMeal, clearLastMeal } = usePoints();
   const [image, setImage] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
@@ -184,6 +184,7 @@ export default function MealAnalysisPage() {
   };
 
   const reset = () => {
+    clearLastMeal();
     setImage(null);
     setResult(null);
     setActiveStep(0);

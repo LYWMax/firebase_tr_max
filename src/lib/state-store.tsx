@@ -149,11 +149,14 @@ export function PointsProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(MEAL_KEY, JSON.stringify(meal));
         addMealToHistory(meal);
       } catch (e) {
-        try {
-          const { image, ...mealWithoutImage } = meal;
-          localStorage.setItem(MEAL_KEY, JSON.stringify(mealWithoutImage));
-        } catch (innerError) {
-          console.error("Failed to save even reduced meal data to localStorage", innerError);
+        // If quota exceeded, strip image and try again
+        if (e instanceof DOMException && e.name === 'QuotaExceededError') {
+          try {
+            const { image, ...mealWithoutImage } = meal;
+            localStorage.setItem(MEAL_KEY, JSON.stringify(mealWithoutImage));
+          } catch (innerError) {
+            console.error("Failed to save even reduced meal data to localStorage", innerError);
+          }
         }
       }
     } else {
@@ -163,16 +166,22 @@ export function PointsProvider({ children }: { children: ReactNode }) {
 
   const addMealToHistory = (meal: MealContextData) => {
     setMeals(prev => {
-      // Avoid duplicates based on ID or very close timestamps
       const exists = prev.some(m => m.id === meal.id);
       if (exists) return prev;
       
-      const newVal = [meal, ...prev];
+      const newVal = [meal, ...prev].slice(0, 20); // Limit history size
       try {
         localStorage.setItem(MEALS_HISTORY_KEY, JSON.stringify(newVal));
       } catch (e) {
-        // If history is too large, we might need to prune it
-        console.error("Failed to save meal history to localStorage", e);
+        if (e instanceof DOMException && e.name === 'QuotaExceededError') {
+          // If quota exceeded, remove images from older history entries
+          const prunedHistory = newVal.map((m, idx) => idx === 0 ? m : { ...m, image: undefined });
+          try {
+            localStorage.setItem(MEALS_HISTORY_KEY, JSON.stringify(prunedHistory));
+          } catch (inner) {
+            console.error("Failed to save history even after pruning", inner);
+          }
+        }
       }
       return newVal;
     });

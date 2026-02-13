@@ -73,7 +73,6 @@ const STORAGE_KEY = 'nutriguide_chat_history';
 function ChatInterface() {
   const { toast } = useToast();
   const { lastMeal, clearLastMeal, setLastMeal } = usePoints();
-  const { toggleSidebar, state } = useSidebar();
   
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -86,6 +85,7 @@ function ChatInterface() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
+  // Load from local storage
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -105,15 +105,43 @@ function ChatInterface() {
     }
   }, []);
 
+  // Save to local storage with quota management
   useEffect(() => {
     if (sessions.length > 0) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
       } catch (e) {
-        console.error("Failed to save chat history to localStorage", e);
+        // Handle localStorage quota exceeded
+        if (e instanceof DOMException && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+          console.warn("localStorage quota exceeded, pruning chat images...");
+          
+          // Pruning strategy: Remove image data from non-active sessions
+          const prunedSessions = sessions.map(s => {
+            if (s.id === activeSessionId) return s; // Keep active session intact
+            return {
+              ...s,
+              messages: s.messages.map(m => {
+                // If it's a large base64 image, clear it to save space
+                if (m.imagePreview?.startsWith('data:')) {
+                  return { ...m, imagePreview: undefined, content: m.content + " (Image cleared to save space)" };
+                }
+                return m;
+              })
+            };
+          });
+
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(prunedSessions));
+          } catch (innerE) {
+            // If still too large, keep only the most recent sessions
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(prunedSessions.slice(0, 5)));
+          }
+        } else {
+          console.error("Failed to save chat history", e);
+        }
       }
     }
-  }, [sessions]);
+  }, [sessions, activeSessionId]);
 
   const activeSession = useMemo(() => 
     sessions.find(s => s.id === activeSessionId) || null,

@@ -34,6 +34,7 @@ import {
   SidebarMenu, 
   SidebarMenuItem, 
   SidebarMenuButton,
+  SidebarMenuAction,
   SidebarProvider,
   SidebarTrigger,
   SidebarFooter,
@@ -327,7 +328,7 @@ function ChatInterface() {
           <ScrollArea className="h-full">
             <SidebarMenu className="p-2 gap-1">
               {sessions.map((s) => (
-                <SidebarMenuItem key={s.id}>
+                <SidebarMenuItem key={s.id} className="group/menu-item">
                   <SidebarMenuButton 
                     isActive={activeSessionId === s.id}
                     onClick={() => setActiveSessionId(s.id)}
@@ -336,19 +337,17 @@ function ChatInterface() {
                       activeSessionId === s.id ? "bg-primary/10 text-primary font-bold shadow-sm" : "hover:bg-primary/5"
                     )}
                   >
-                    <div className="flex items-center justify-between w-full gap-2">
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <MessageSquare className="h-4 w-4 shrink-0 opacity-50" />
-                        <span className="truncate text-sm">{s.title}</span>
-                      </div>
-                      <button 
-                        onClick={(e) => deleteSession(s.id, e)}
-                        className="opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
+                    <MessageSquare className="h-4 w-4 shrink-0 opacity-50" />
+                    <span className="truncate text-sm">{s.title}</span>
                   </SidebarMenuButton>
+                  <SidebarMenuAction 
+                    onClick={(e) => deleteSession(s.id, e)}
+                    showOnHover
+                    className="hover:text-destructive transition-colors"
+                  >
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Delete session</span>
+                  </SidebarMenuAction>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

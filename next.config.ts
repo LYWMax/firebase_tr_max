@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  serverActions: {
+    bodySizeLimit: '20mb',
+  },
   experimental: {
     allowedDevOrigins: [
       '6000-firebase-studio-1770646058230.cluster-wurh6gchdjcjmwrw2tqtufvhss.cloudworkstations.dev',

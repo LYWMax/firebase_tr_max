@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,8 +20,25 @@ import {
   AlertCircle,
   Volume2,
   Utensils,
-  Trash2
+  Trash2,
+  Plus,
+  History,
+  Menu,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
+import { 
+  Sidebar, 
+  SidebarContent, 
+  SidebarHeader, 
+  SidebarMenu, 
+  SidebarMenuItem, 
+  SidebarMenuButton,
+  SidebarProvider,
+  SidebarTrigger,
+  SidebarFooter,
+  useSidebar
+} from "@/components/ui/sidebar";
 import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitness-questions";
 import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
 import { generateImage } from "@/ai/flows/generate-image";
@@ -40,18 +57,88 @@ type Message = {
   isAudioLoading?: boolean;
 };
 
-export default function ChatPage() {
+type ChatSession = {
+  id: string;
+  title: string;
+  messages: Message[];
+  createdAt: number;
+};
+
+const STORAGE_KEY = 'nutriguide_chat_history';
+
+function ChatInterface() {
   const { toast } = useToast();
   const { lastMeal, clearLastMeal } = usePoints();
-  const [messages, setMessages] = useState<Message[]>([
-    { id: '1', role: 'assistant', content: "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo!" }
-  ]);
+  const { toggleSidebar, state } = useSidebar();
+  
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  // Initialize from LocalStorage
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        setSessions(parsed);
+        if (parsed.length > 0) {
+          setActiveSessionId(parsed[0].id);
+        } else {
+          createNewChat();
+        }
+      } catch (e) {
+        createNewChat();
+      }
+    } else {
+      createNewChat();
+    }
+  }, []);
+
+  // Save to LocalStorage
+  useEffect(() => {
+    if (sessions.length > 0) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    }
+  }, [sessions]);
+
+  const activeSession = useMemo(() => 
+    sessions.find(s => s.id === activeSessionId) || null,
+  [sessions, activeSessionId]);
+
+  const createNewChat = () => {
+    const newSession: ChatSession = {
+      id: Date.now().toString(),
+      title: 'New Coaching Session',
+      messages: [{ 
+        id: '1', 
+        role: 'assistant', 
+        content: "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo!" 
+      }],
+      createdAt: Date.now()
+    };
+    setSessions(prev => [newSession, ...prev]);
+    setActiveSessionId(newSession.id);
+  };
+
+  const deleteSession = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newSessions = sessions.filter(s => s.id !== id);
+    setSessions(newSessions);
+    if (activeSessionId === id) {
+      if (newSessions.length > 0) {
+        setActiveSessionId(newSessions[0].id);
+      } else {
+        createNewChat();
+      }
+    }
+  };
 
   const scrollToBottom = () => {
     if (scrollAreaRef.current) {
@@ -64,7 +151,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isTyping, isGenerating]);
+  }, [activeSession?.messages, isTyping, isGenerating]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -77,6 +164,21 @@ export default function ChatPage() {
     }
   };
 
+  const updateSessionMessages = (sessionId: string, newMessages: Message[]) => {
+    setSessions(prev => prev.map(s => {
+      if (s.id === sessionId) {
+        // Auto-title if it's the first user message
+        let newTitle = s.title;
+        const firstUserMsg = newMessages.find(m => m.role === 'user');
+        if (s.title === 'New Coaching Session' && firstUserMsg) {
+          newTitle = firstUserMsg.content.slice(0, 30) + (firstUserMsg.content.length > 30 ? '...' : '');
+        }
+        return { ...s, messages: newMessages, title: newTitle };
+      }
+      return s;
+    }));
+  };
+
   const handlePlayAudio = async (msg: Message) => {
     if (msg.audioUrl) {
       const audio = new Audio(msg.audioUrl);
@@ -84,18 +186,24 @@ export default function ChatPage() {
       return;
     }
 
-    setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, isAudioLoading: true } : m));
+    if (!activeSessionId) return;
+
+    updateSessionMessages(activeSessionId, activeSession!.messages.map(m => 
+      m.id === msg.id ? { ...m, isAudioLoading: true } : m
+    ));
 
     try {
       const result = await textToSpeech({ text: msg.content });
-      setMessages(prev => prev.map(m => 
+      updateSessionMessages(activeSessionId, activeSession!.messages.map(m => 
         m.id === msg.id ? { ...m, audioUrl: result.audioDataUri, isAudioLoading: false } : m
       ));
       const audio = new Audio(result.audioDataUri);
       audio.play();
     } catch (error: any) {
       console.error(error);
-      setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, isAudioLoading: false } : m));
+      updateSessionMessages(activeSessionId, activeSession!.messages.map(m => 
+        m.id === msg.id ? { ...m, isAudioLoading: false } : m
+      ));
       toast({
         title: "Audio Failed",
         description: "Could not generate speech for this message.",
@@ -114,13 +222,17 @@ export default function ChatPage() {
       return;
     }
 
+    if (!activeSessionId) return;
+
     const userMsg: Message = {
       id: Date.now().toString(),
       role: 'user',
       content: `Generate image: ${input}`,
     };
 
-    setMessages(prev => [...prev, userMsg]);
+    const newMessages = [...activeSession!.messages, userMsg];
+    updateSessionMessages(activeSessionId, newMessages);
+    
     const promptText = input;
     setInput('');
     setIsGenerating(true);
@@ -128,7 +240,7 @@ export default function ChatPage() {
     try {
       const result = await generateImage({ prompt: promptText });
       
-      setMessages(prev => [...prev, {
+      updateSessionMessages(activeSessionId, [...newMessages, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         content: `Here is the inspiration I generated for: "${promptText}"`,
@@ -137,7 +249,7 @@ export default function ChatPage() {
       }]);
     } catch (error: any) {
       console.error(error);
-      setMessages(prev => [...prev, {
+      updateSessionMessages(activeSessionId, [...newMessages, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         type: 'error',
@@ -149,7 +261,7 @@ export default function ChatPage() {
   };
 
   const handleSend = async () => {
-    if (!input.trim() && !selectedImage) return;
+    if ((!input.trim() && !selectedImage) || !activeSessionId) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -159,21 +271,24 @@ export default function ChatPage() {
       imagePreview: selectedImage || undefined
     };
 
-    setMessages(prev => [...prev, userMsg]);
+    const newMessages = [...activeSession!.messages, userMsg];
+    updateSessionMessages(activeSessionId, newMessages);
+
     const currentInput = input;
+    const currentImage = selectedImage;
     setInput('');
+    setSelectedImage(null);
     setIsTyping(true);
 
     try {
       let response: { answer?: string; feedback?: string };
       
-      if (selectedImage) {
+      if (currentImage) {
         const result = await analyzeImage({
-          imageDataUri: selectedImage,
+          imageDataUri: currentImage,
           additionalInstructions: currentInput
         });
         response = { answer: result.feedback };
-        setSelectedImage(null);
       } else {
         const result = await chatbotAnswersFitnessQuestions({ 
           question: currentInput,
@@ -182,14 +297,14 @@ export default function ChatPage() {
         response = { answer: result.answer };
       }
 
-      setMessages(prev => [...prev, {
+      updateSessionMessages(activeSessionId, [...newMessages, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         content: response.answer || "I'm sorry, I couldn't process that request."
       }]);
     } catch (error: any) {
       console.error(error);
-      setMessages(prev => [...prev, {
+      updateSessionMessages(activeSessionId, [...newMessages, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         type: 'error',
@@ -201,91 +316,141 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto h-[calc(100vh-10rem)] flex flex-col gap-4">
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <div className="p-2 bg-primary/10 rounded-lg">
-            <Bot className="h-6 w-6 text-primary" />
+    <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden rounded-[2rem] border bg-white/50 backdrop-blur-sm shadow-2xl">
+      <Sidebar className="border-r border-primary/10 bg-white/30 backdrop-blur-md hidden md:flex" collapsible="none">
+        <SidebarHeader className="p-4 border-b border-primary/10">
+          <Button onClick={createNewChat} className="w-full rounded-xl gap-2 font-bold shadow-lg shadow-primary/20">
+            <Plus className="h-4 w-4" /> New Chat
+          </Button>
+        </SidebarHeader>
+        <SidebarContent>
+          <ScrollArea className="h-full">
+            <SidebarMenu className="p-2 gap-1">
+              {sessions.map((s) => (
+                <SidebarMenuItem key={s.id}>
+                  <SidebarMenuButton 
+                    isActive={activeSessionId === s.id}
+                    onClick={() => setActiveSessionId(s.id)}
+                    className={cn(
+                      "rounded-xl h-12 px-3 transition-all",
+                      activeSessionId === s.id ? "bg-primary/10 text-primary font-bold shadow-sm" : "hover:bg-primary/5"
+                    )}
+                  >
+                    <div className="flex items-center justify-between w-full gap-2">
+                      <div className="flex items-center gap-2 overflow-hidden">
+                        <MessageSquare className="h-4 w-4 shrink-0 opacity-50" />
+                        <span className="truncate text-sm">{s.title}</span>
+                      </div>
+                      <button 
+                        onClick={(e) => deleteSession(s.id, e)}
+                        className="opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </ScrollArea>
+        </SidebarContent>
+        <SidebarFooter className="p-4 border-t border-primary/10">
+          <div className="flex items-center gap-2 px-2">
+             <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
+                <History className="h-4 w-4 text-accent" />
+             </div>
+             <div className="flex flex-col">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground">Stats</span>
+                <span className="text-xs font-black">{sessions.length} Sessions</span>
+             </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold font-headline text-primary">NutriGuide AI</h1>
-            <p className="text-xs text-muted-foreground">Expert guidance on training and nutrition</p>
+        </SidebarFooter>
+      </Sidebar>
+
+      <div className="flex-1 flex flex-col relative min-w-0">
+        <div className="flex items-center justify-between p-4 border-b border-primary/10 bg-white/50 backdrop-blur-sm z-10">
+          <div className="flex items-center gap-3">
+             <div className="p-2 bg-primary/10 rounded-lg">
+                <Bot className="h-5 w-5 text-primary" />
+             </div>
+             <div>
+                <h1 className="font-bold text-lg font-headline leading-none">{activeSession?.title}</h1>
+                <p className="text-xs text-muted-foreground mt-1">NutriGuide AI Coach</p>
+             </div>
           </div>
         </div>
-      </div>
 
-      <Card className="flex-1 overflow-hidden flex flex-col bg-white/50 backdrop-blur-sm shadow-xl border-primary/20">
         {lastMeal && (
-          <div className="bg-primary/10 px-4 py-2 border-b border-primary/20 flex items-center justify-between">
-            <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-8 h-8 rounded-md overflow-hidden shrink-0 border border-white">
+          <div className="bg-primary/5 px-4 py-2 border-b border-primary/10 flex items-center justify-between animate-in slide-in-from-top duration-300">
+            <div className="flex items-center gap-3 overflow-hidden">
+              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border-2 border-white shadow-sm">
                 <img src={lastMeal.image} alt="Context meal" className="w-full h-full object-cover" />
               </div>
-              <div className="text-[10px] truncate">
-                <p className="font-bold text-primary">Discussing: {lastMeal.detectedFoods.slice(0, 2).join(', ')}...</p>
-                <p className="text-muted-foreground opacity-70">Coach is reviewing this meal</p>
+              <div className="text-xs truncate">
+                <p className="font-bold text-primary">Discussing analyzed meal</p>
+                <p className="text-muted-foreground opacity-70 truncate">{lastMeal.detectedFoods.join(', ')}</p>
               </div>
             </div>
             <Button 
               variant="ghost" 
               size="icon" 
-              className="h-6 w-6 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+              className="h-8 w-8 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
               onClick={clearLastMeal}
-              title="Clear meal context"
+              title="Clear context"
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         )}
 
         <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
-          <div className="space-y-6">
-            {messages.map((msg) => (
-              <div key={msg.id} className={cn("flex w-full", msg.role === 'user' ? "justify-end" : "justify-start")}>
+          <div className="max-w-3xl mx-auto space-y-6">
+            {activeSession?.messages.map((msg) => (
+              <div key={msg.id} className={cn("flex w-full animate-in fade-in slide-in-from-bottom-2 duration-300", msg.role === 'user' ? "justify-end" : "justify-start")}>
                 <div className={cn(
-                  "flex gap-3 max-w-[85%]",
+                  "flex gap-3 max-w-[90%] md:max-w-[80%]",
                   msg.role === 'user' ? "flex-row-reverse" : "flex-row"
                 )}>
                   <div className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm",
+                    "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-sm",
                     msg.role === 'user' ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
                   )}>
-                    {msg.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                    {msg.role === 'user' ? <User className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
                   </div>
                   <div className="space-y-2 flex flex-col">
                     {msg.imagePreview && (
                       <div className={cn(
-                        "relative rounded-xl overflow-hidden shadow-md border-2 border-white",
-                        msg.type === 'generated' ? "w-full aspect-square md:w-80 md:h-80" : "w-48 h-48"
+                        "relative rounded-2xl overflow-hidden shadow-lg border-4 border-white",
+                        msg.type === 'generated' ? "w-full aspect-square md:w-96 md:h-96" : "w-64 h-64"
                       )}>
                         <img src={msg.imagePreview} alt="Content" className="object-cover w-full h-full" />
                       </div>
                     )}
                     {msg.content && (
                       <div className={cn(
-                        "p-4 rounded-2xl shadow-sm relative group/msg",
+                        "p-4 rounded-[1.5rem] shadow-sm relative group/msg",
                         msg.role === 'user' 
-                          ? "bg-accent/10 border border-accent/20 rounded-tr-none" 
+                          ? "bg-accent/5 border border-accent/20 rounded-tr-none text-right" 
                           : msg.type === 'error'
                             ? "bg-destructive/10 border border-destructive/20 text-destructive rounded-tl-none flex items-start gap-2"
                             : "bg-white border border-primary/10 rounded-tl-none"
                       )}>
-                        {msg.type === 'error' && <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />}
+                        {msg.type === 'error' && <AlertCircle className="h-4 w-4 mt-1 shrink-0" />}
                         <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                         
                         {msg.role === 'assistant' && msg.type !== 'error' && (
-                          <div className="absolute -right-10 top-0 opacity-0 group-hover/msg:opacity-100 transition-opacity">
+                          <div className="absolute -right-12 top-0 opacity-0 group-hover/msg:opacity-100 transition-opacity">
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 rounded-full hover:bg-primary/10"
+                              className="h-10 w-10 rounded-full hover:bg-primary/10"
                               onClick={() => handlePlayAudio(msg)}
                               disabled={msg.isAudioLoading}
                             >
                               {msg.isAudioLoading ? (
                                 <Loader2 className="h-4 w-4 animate-spin text-primary" />
                               ) : (
-                                <Volume2 className="h-4 w-4 text-primary" />
+                                <Volume2 className="h-5 w-5 text-primary" />
                               )}
                             </Button>
                           </div>
@@ -298,13 +463,13 @@ export default function ChatPage() {
             ))}
             {(isTyping || isGenerating) && (
               <div className="flex gap-3 justify-start items-center">
-                 <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                    <Bot className="h-4 w-4" />
+                 <div className="w-10 h-10 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+                    <Bot className="h-5 w-5" />
                   </div>
-                  <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-primary/10 flex items-center gap-2 shadow-sm">
+                  <div className="bg-white p-4 rounded-[1.5rem] rounded-tl-none border border-primary/10 flex items-center gap-3 shadow-sm">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-xs text-muted-foreground font-medium">
-                      {isGenerating ? "Creating inspiration..." : "Coach is thinking..."}
+                    <span className="text-sm text-muted-foreground font-medium italic">
+                      {isGenerating ? "Visualizing inspiration..." : "NutriGuide is typing..."}
                     </span>
                   </div>
               </div>
@@ -312,62 +477,76 @@ export default function ChatPage() {
           </div>
         </ScrollArea>
 
-        <div className="p-4 border-t bg-white/80 backdrop-blur-md">
-          {selectedImage && (
-            <div className="mb-4 relative inline-block">
-              <img src={selectedImage} alt="Selected" className="h-20 w-20 object-cover rounded-lg border-2 border-primary/20 shadow-md" />
-              <button 
-                onClick={() => setSelectedImage(null)}
-                className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow-md hover:bg-destructive/90 transition-colors"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          )}
-          
-          <div className="flex gap-2 items-end">
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              className="hidden" 
-              accept="image/*"
-              onChange={handleImageSelect}
-            />
-            <div className="flex gap-1 shrink-0">
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="h-10 w-10 border-primary/20 hover:bg-primary/5 hover:border-primary/40 rounded-xl"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <ImageIcon className="h-5 w-5 text-primary" />
-              </Button>
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="h-10 w-10 border-accent/20 hover:bg-accent/5 hover:border-accent/40 rounded-xl"
-                onClick={handleGenerateImage}
-                disabled={isGenerating || isTyping}
-                title="Generate Inspiration Image"
-              >
-                <Sparkles className="h-5 w-5 text-accent" />
-              </Button>
-            </div>
-            <div className="relative flex-1">
-              <Input
-                placeholder={selectedImage ? "Describe this image..." : lastMeal ? "Ask about your meal..." : "Ask NutriGuide..."}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                className="pr-10 bg-secondary/30 border-none focus-visible:ring-primary h-10 rounded-xl"
+        <div className="p-6 border-t bg-white/50 backdrop-blur-md">
+          <div className="max-w-3xl mx-auto">
+            {selectedImage && (
+              <div className="mb-4 relative inline-block animate-in zoom-in duration-200">
+                <img src={selectedImage} alt="Selected" className="h-24 w-24 object-cover rounded-2xl border-4 border-primary/20 shadow-xl" />
+                <button 
+                  onClick={() => setSelectedImage(null)}
+                  className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1.5 shadow-lg hover:bg-destructive/90 transition-all hover:scale-110"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+            
+            <div className="flex gap-3 items-end">
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                className="hidden" 
+                accept="image/*"
+                onChange={handleImageSelect}
               />
+              <div className="flex gap-2 shrink-0">
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-12 w-12 border-primary/20 hover:bg-primary/5 hover:border-primary/40 rounded-2xl transition-all"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <ImageIcon className="h-6 w-6 text-primary" />
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-12 w-12 border-accent/20 hover:bg-accent/5 hover:border-accent/40 rounded-2xl transition-all"
+                  onClick={handleGenerateImage}
+                  disabled={isGenerating || isTyping}
+                  title="Generate Inspiration Image"
+                >
+                  <Sparkles className="h-6 w-6 text-accent" />
+                </Button>
+              </div>
+              <div className="relative flex-1">
+                <Input
+                  placeholder={selectedImage ? "Tell me about this image..." : lastMeal ? "Ask a question about your meal..." : "How can I help you today?"}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                  className="pr-12 bg-white/80 border-primary/10 focus-visible:ring-primary h-12 rounded-2xl text-base shadow-inner"
+                />
+                <Button 
+                  onClick={handleSend} 
+                  disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} 
+                  className="absolute right-1.5 top-1.5 h-9 w-9 p-0 rounded-xl shadow-md"
+                >
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-            <Button onClick={handleSend} disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} className="h-10 px-4 rounded-xl shadow-lg">
-              <Send className="h-4 w-4" />
-            </Button>
           </div>
         </div>
-      </Card>
+      </div>
     </div>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <SidebarProvider>
+      <ChatInterface />
+    </SidebarProvider>
   );
 }

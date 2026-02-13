@@ -159,6 +159,10 @@ function ChatInterface() {
 
   const { data: messages } = useCollection(messagesQuery);
 
+  const currentSession = sessions?.find(s => s.id === activeSessionId);
+  const isMealSession = currentSession?.title.startsWith('Analysis:');
+  const shouldShowMealCard = mounted && lastMeal && isMealSession;
+
   // Handle automatic new chat creation or selection of existing meal chat
   useEffect(() => {
     if (isNewSessionRequested && user && firestore && !isSessionsLoading && !hasCreatedNewSession.current) {
@@ -171,7 +175,6 @@ function ChatInterface() {
         setActiveSessionId(existingSession.id);
         router.replace('/chat');
       } else {
-        // Specifically pass lastMeal context for auto-creation from Meal Lab
         createNewChat(lastMeal).then(() => {
           router.replace('/chat');
         });
@@ -406,10 +409,6 @@ function ChatInterface() {
       content: m.messageText
     })).slice(-10) || [];
 
-    // Only include the meal context if the current session is an analysis session
-    const currentSession = sessions?.find(s => s.id === activeSessionId);
-    const isMealSession = currentSession?.title.startsWith('Analysis:');
-
     try {
       let botResponse = "";
       if (currentImage) {
@@ -435,10 +434,6 @@ function ChatInterface() {
       setIsTyping(false);
     }
   };
-
-  // Helper to determine if we should show the meal context card
-  const currentSession = sessions?.find(s => s.id === activeSessionId);
-  const shouldShowMealCard = mounted && lastMeal && currentSession?.title.startsWith('Analysis:');
 
   return (
     <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden rounded-[2.5rem] border bg-white/40 backdrop-blur-xl shadow-2xl">
@@ -519,7 +514,7 @@ function ChatInterface() {
              </div>
              <div>
                 <h1 className="font-black text-xl font-headline leading-tight">
-                  {sessions?.find(s => s.id === activeSessionId)?.title || "AI Coaching"}
+                  {currentSession?.title || "AI Coaching"}
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                    <Badge variant="outline" className="text-[10px] uppercase font-bold text-green-600 bg-green-50 border-green-100">Live AI</Badge>

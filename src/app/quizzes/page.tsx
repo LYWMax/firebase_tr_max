@@ -4,11 +4,20 @@ import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Clock, CheckCircle2, ChevronRight, AlertCircle, RefreshCcw, HelpCircle, Dumbbell } from "lucide-react";
-import { usePoints } from "@/lib/state-store";
+import { Trophy, Clock, CheckCircle2, ChevronRight, AlertCircle, RefreshCcw, HelpCircle, Dumbbell, Sparkles, BrainCircuit, Loader2, XCircle } from "lucide-react";
+import { usePoints } from "@/lib/state-store.tsx";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { generatePersonalizedQuiz } from "@/ai/flows/generate-personalized-quiz-flow";
+import { formatUserProfileForAI, getUserProfile } from "@/lib/user-profile";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+
+type QuizQuestion = {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+};
 
 type Quiz = {
   id: string;
@@ -16,15 +25,11 @@ type Quiz = {
   description: string;
   points: number;
   time: string;
-  image: string;
-  questions: {
-    question: string;
-    options: string[];
-    correct: number;
-  }[];
+  image?: string;
+  questions: QuizQuestion[];
 };
 
-const QUIZZES: Quiz[] = [
+const STATIC_QUIZZES: Quiz[] = [
   {
     id: 'q1',
     title: 'Nutrition Fundamentals',
@@ -36,17 +41,20 @@ const QUIZZES: Quiz[] = [
       {
         question: "Which macronutrient provides the most energy per gram?",
         options: ["Carbohydrates", "Protein", "Fats", "Fiber"],
-        correct: 2
+        correctIndex: 2,
+        explanation: "Fats provide 9 calories per gram, while carbs and protein only provide 4."
       },
       {
         question: "What is the recommended daily intake of water for an average adult?",
         options: ["1 liter", "2-3 liters", "5 liters", "0.5 liters"],
-        correct: 1
+        correctIndex: 1,
+        explanation: "Most health experts recommend around 2-3 liters for maintaining optimal hydration."
       },
       {
         question: "Which vitamin is primarily obtained from sunlight?",
         options: ["Vitamin C", "Vitamin A", "Vitamin D", "Vitamin B12"],
-        correct: 2
+        correctIndex: 2,
+        explanation: "Your skin produces Vitamin D when exposed to UVB rays from the sun."
       }
     ]
   },
@@ -61,12 +69,14 @@ const QUIZZES: Quiz[] = [
       {
         question: "What is hypertrophy?",
         options: ["Muscle loss", "Fat loss", "Muscle growth", "Joint inflammation"],
-        correct: 2
+        correctIndex: 2,
+        explanation: "Hypertrophy is the increase in volume of organ or tissue due to the enlargement of its component cells, specifically muscle fibers in this context."
       },
       {
         question: "How long should you ideally rest between intense strength sets?",
         options: ["5 seconds", "30-90 seconds", "10 minutes", "None"],
-        correct: 1
+        correctIndex: 1,
+        explanation: "Resting for 30-90 seconds allows enough ATP recovery for subsequent sets without cooling down."
       }
     ]
   },
@@ -81,19 +91,56 @@ const QUIZZES: Quiz[] = [
       {
         question: "Which yoga pose is commonly known as 'Adho Mukha Svanasana'?",
         options: ["Child's Pose", "Downward Facing Dog", "Tree Pose", "Warrior I"],
-        correct: 1
+        correctIndex: 1,
+        explanation: "This is one of the most widely recognized yoga poses, focusing on full body stretch and strengthening."
       }
     ]
   }
 ];
 
 export default function QuizzesPage() {
-  const { addPoints } = usePoints();
+  const { addPoints, meals } = usePoints();
   const [activeQuiz, setActiveQuiz] = useState<Quiz | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(false);
   const [alreadyCompleted, setAlreadyCompleted] = useState<Set<string>>(new Set());
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleGenerateAIQuiz = async () => {
+    if (meals.length === 0) {
+      alert("You need at least one analyzed meal to generate a personalized quiz!");
+      return;
+    }
+
+    setIsGenerating(true);
+    const profile = getUserProfile();
+    const profileSummary = formatUserProfileForAI(profile);
+    
+    const mealHistorySummary = meals.map(m => 
+      `- ${new Date(m.timestamp).toLocaleDateString()}: ${m.detectedFoods.join(', ')} (${m.nutritionalEvaluation.protein} protein, ${m.nutritionalEvaluation.carbohydrates} carbs)`
+    ).join('\n');
+
+    try {
+      const result = await generatePersonalizedQuiz({
+        mealHistorySummary,
+        userProfileContext: profileSummary
+      });
+      
+      const newQuiz: Quiz = {
+        ...result.quiz,
+        points: 200,
+        time: '5 min',
+      };
+      
+      startQuiz(newQuiz);
+    } catch (error) {
+      console.error(error);
+      alert("Failed to generate AI quiz. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   const startQuiz = (quiz: Quiz) => {
     setActiveQuiz(quiz);
@@ -110,7 +157,7 @@ export default function QuizzesPage() {
       setCurrentQuestion(currentQuestion + 1);
     } else {
       setShowResult(true);
-      const score = newAnswers.filter((ans, idx) => ans === activeQuiz?.questions[idx].correct).length;
+      const score = newAnswers.filter((ans, idx) => ans === activeQuiz?.questions[idx].correctIndex).length;
       if (score === activeQuiz?.questions.length && !alreadyCompleted.has(activeQuiz.id)) {
         addPoints(activeQuiz.points);
         setAlreadyCompleted(prev => new Set(prev).add(activeQuiz.id));
@@ -119,7 +166,7 @@ export default function QuizzesPage() {
   };
 
   if (activeQuiz) {
-    const score = answers.filter((ans, idx) => ans === activeQuiz.questions[idx].correct).length;
+    const score = answers.filter((ans, idx) => ans === activeQuiz.questions[idx].correctIndex).length;
     const isPerfect = score === activeQuiz.questions.length;
 
     return (
@@ -137,7 +184,7 @@ export default function QuizzesPage() {
                 </Badge>
                 <div className="flex items-center gap-2">
                    <HelpCircle className="h-4 w-4 text-muted-foreground" />
-                   <span className="text-xs text-muted-foreground font-medium">Difficulty: Normal</span>
+                   <span className="text-xs text-muted-foreground font-medium">Difficulty: Dynamic</span>
                 </div>
               </div>
               <div className="w-full h-2.5 bg-secondary/50 rounded-full overflow-hidden border">
@@ -189,9 +236,25 @@ export default function QuizzesPage() {
             <h2 className="text-4xl font-black font-headline mb-3 tracking-tight">
               {isPerfect ? "Legendary!" : "Great Try!"}
             </h2>
-            <p className="text-lg text-muted-foreground mb-8 max-w-sm mx-auto">
+            <p className="text-lg text-muted-foreground mb-4 max-w-sm mx-auto">
               You correctly answered {score} out of {activeQuiz.questions.length} questions.
             </p>
+
+            <div className="space-y-4 mb-8 text-left max-w-md mx-auto">
+              {activeQuiz.questions.map((q, idx) => {
+                const isCorrect = answers[idx] === q.correctIndex;
+                return (
+                  <div key={idx} className={cn(
+                    "p-4 rounded-xl text-sm border-l-4",
+                    isCorrect ? "bg-green-50 border-green-500" : "bg-red-50 border-red-500"
+                  )}>
+                    <p className="font-bold mb-1">{q.question}</p>
+                    <p className="text-xs text-muted-foreground italic">{q.explanation}</p>
+                  </div>
+                )
+              })}
+            </div>
+
             {isPerfect && (
               <div className="bg-primary/10 border border-primary/20 p-5 rounded-2xl mb-8 flex items-center justify-center gap-3 animate-bounce">
                 <CheckCircle2 className="h-6 w-6 text-primary" />
@@ -224,17 +287,60 @@ export default function QuizzesPage() {
         <div className="flex gap-4">
            <div className="p-4 bg-white rounded-2xl shadow-sm border text-center min-w-[100px]">
               <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Total Quizzes</p>
-              <p className="text-2xl font-black">{QUIZZES.length}</p>
+              <p className="text-2xl font-black">{STATIC_QUIZZES.length + (meals.length > 0 ? 1 : 0)}</p>
            </div>
            <div className="p-4 bg-white rounded-2xl shadow-sm border text-center min-w-[100px]">
               <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Max Reward</p>
-              <p className="text-2xl font-black text-accent">{Math.max(...QUIZZES.map(q => q.points))}</p>
+              <p className="text-2xl font-black text-accent">200</p>
            </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {QUIZZES.map((quiz) => (
+        {/* AI Personalized Quiz Card */}
+        {meals.length > 0 && (
+          <Card className="overflow-hidden group hover:shadow-2xl transition-all duration-500 flex flex-col border-none shadow-md ring-2 ring-accent/20 bg-gradient-to-br from-accent/5 to-white relative">
+            <div className="relative h-56 w-full overflow-hidden bg-accent/10 flex items-center justify-center p-8">
+              <div className="relative">
+                <div className="absolute inset-0 bg-accent/20 blur-3xl rounded-full scale-150 animate-pulse" />
+                <BrainCircuit className="h-24 w-24 text-accent relative z-10" />
+              </div>
+              <div className="absolute top-4 right-4">
+                <Badge className="bg-accent text-white border-none px-3 py-1 text-sm font-bold shadow-lg flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" />
+                  200 PTS
+                </Badge>
+              </div>
+            </div>
+            <CardHeader className="p-6">
+              <CardTitle className="text-2xl font-bold font-headline text-accent flex items-center gap-2">
+                AI Daily Challenge
+                <Sparkles className="h-5 w-5" />
+              </CardTitle>
+              <CardDescription className="text-base line-clamp-2 mt-2 leading-relaxed">
+                A custom quiz generated specifically from your recent meal history. Test your real-world knowledge!
+              </CardDescription>
+            </CardHeader>
+            <CardFooter className="p-6 mt-auto pt-0">
+              <Button 
+                className="w-full h-12 text-base font-bold rounded-xl shadow-md bg-accent hover:bg-accent/90 transition-all gap-2" 
+                onClick={handleGenerateAIQuiz}
+                disabled={isGenerating}
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <>
+                    Generate AI Quiz
+                    <ChevronRight className="h-5 w-5" />
+                  </>
+                )}
+              </Button>
+            </CardFooter>
+          </Card>
+        )}
+
+        {STATIC_QUIZZES.map((quiz) => (
           <Card key={quiz.id} className="overflow-hidden group hover:shadow-2xl transition-all duration-500 flex flex-col border-none shadow-md ring-1 ring-primary/5 bg-white relative">
             <div className="relative h-56 w-full overflow-hidden bg-secondary/20">
               {quiz.image ? (
@@ -243,7 +349,6 @@ export default function QuizzesPage() {
                   alt={quiz.title} 
                   fill 
                   className="object-cover group-hover:scale-110 transition-transform duration-700"
-                  data-ai-hint="fitness training"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
@@ -280,6 +385,21 @@ export default function QuizzesPage() {
           </Card>
         ))}
       </div>
+
+      {meals.length === 0 && (
+        <Card className="border-2 border-dashed border-accent/20 bg-accent/5 rounded-[2.5rem] p-12 text-center flex flex-col items-center gap-4">
+          <BrainCircuit className="h-12 w-12 text-accent opacity-30" />
+          <div className="max-w-md">
+            <h3 className="text-xl font-bold font-headline text-accent">Unlock AI Quizzes</h3>
+            <p className="text-sm text-muted-foreground">
+              Analyze at least one meal to unlock personalized AI-generated quizzes based on your own diet!
+            </p>
+          </div>
+          <Button variant="outline" className="rounded-xl border-accent/20 text-accent" asChild>
+            <a href="/meal-analysis">Go to Meal Lab</a>
+          </Button>
+        </Card>
+      )}
     </div>
   );
 }

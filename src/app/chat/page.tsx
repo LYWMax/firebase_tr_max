@@ -42,6 +42,7 @@ import {
   orderBy, 
   limit, 
   setDoc,
+  updateDoc,
   deleteDoc
 } from 'firebase/firestore';
 import { 
@@ -110,7 +111,6 @@ function ChatInterface() {
   const [isAnalyzingGenerated, setIsAnalyzingGenerated] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [analyzedMessageId, setAnalyzedMessageId] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -244,7 +244,7 @@ function ChatInterface() {
   };
 
   const handleAddToMealPlan = async (imageUrl: string, messageId: string) => {
-    if (!activeSessionId || !user) return;
+    if (!activeSessionId || !user || !firestore) return;
     
     setIsAnalyzingGenerated(true);
     const profile = getUserProfile();
@@ -256,14 +256,20 @@ function ChatInterface() {
         userProfileContext: profileSummary
       });
       
-      setLastMeal({
+      const mealData = {
         ...result,
         id: Math.random().toString(36).substring(7),
         image: imageUrl,
         timestamp: Date.now()
-      });
+      };
+      
+      setLastMeal(mealData);
 
-      setAnalyzedMessageId(messageId);
+      // Update the message in Firestore to show that it has been analyzed
+      const msgRef = doc(firestore, 'users', user.uid, 'chatSessions', activeSessionId, 'messages', messageId);
+      await updateDoc(msgRef, {
+        imageAnalysisResult: result.healthAssessment.short[0]
+      });
 
       toast({
         title: "Analysis Complete!",
@@ -452,19 +458,19 @@ function ChatInterface() {
                       <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap font-medium">{msg.messageText}</p>
                     </div>
 
-                    {msg.sender === 'bot' && msg.imageUrl && (
+                    {msg.imageUrl && (
                        <Card className="w-full border-none shadow-xl bg-primary/5 rounded-[2rem] overflow-hidden animate-in fade-in zoom-in duration-500">
                          <CardContent className="p-6 flex items-center justify-between gap-4">
                             <div className="flex items-center gap-4">
                                <div className="p-3 bg-primary/10 rounded-2xl">
-                                  {analyzedMessageId === msg.id ? <LayoutDashboard className="h-6 w-6 text-primary" /> : <Utensils className="h-6 w-6 text-primary" />}
+                                  {msg.imageAnalysisResult ? <LayoutDashboard className="h-6 w-6 text-primary" /> : <Utensils className="h-6 w-6 text-primary" />}
                                </div>
                                <div>
-                                  <p className="font-black text-sm text-primary">{analyzedMessageId === msg.id ? "Analysis Ready!" : "Found a meal?"}</p>
-                                  <p className="text-xs text-muted-foreground">{analyzedMessageId === msg.id ? "View your detailed nutritional dashboard." : "Analyze this image for nutritional stats."}</p>
+                                  <p className="font-black text-sm text-primary">{msg.imageAnalysisResult ? "Analysis Ready!" : "Found a meal?"}</p>
+                                  <p className="text-xs text-muted-foreground">{msg.imageAnalysisResult ? "View your detailed nutritional dashboard." : "Analyze this image for nutritional stats."}</p>
                                </div>
                             </div>
-                            {analyzedMessageId === msg.id ? (
+                            {msg.imageAnalysisResult ? (
                               <Button 
                                 size="sm" 
                                 onClick={() => router.push('/meal-analysis')}

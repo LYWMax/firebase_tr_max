@@ -329,7 +329,7 @@ export default function MealAnalysisPage() {
                       alt="Analyzed meal" 
                       fill 
                       className="object-cover"
-                      unoptimized={image.startsWith('data:')}
+                      unoptimized={true}
                     />
                   ) : (
                     <Utensils className="h-10 w-10 text-muted-foreground opacity-20" />

@@ -57,6 +57,7 @@ type GlobalContextType = {
   meals: MealContextData[];
   setLastMeal: (meal: MealContextData | null) => void;
   addMealToHistory: (meal: MealContextData) => void;
+  removeMealFromHistory: (mealId: string) => void;
   clearLastMeal: () => void;
   vouchers: RedeemedVoucher[];
   addRedeemedVoucher: (voucher: any) => void;
@@ -187,6 +188,20 @@ export function PointsProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const removeMealFromHistory = (mealId: string) => {
+    setMeals(prev => {
+      const newVal = prev.filter(m => m.id !== mealId);
+      localStorage.setItem(MEALS_HISTORY_KEY, JSON.stringify(newVal));
+      return newVal;
+    });
+    
+    // Also clear lastMeal if it's the one being deleted
+    if (lastMeal?.id === mealId) {
+      setLastMealState(null);
+      localStorage.removeItem(MEAL_KEY);
+    }
+  };
+
   const clearLastMeal = () => setLastMeal(null);
 
   const addRedeemedVoucher = (voucher: any) => {
@@ -231,6 +246,7 @@ export function PointsProvider({ children }: { children: ReactNode }) {
       meals,
       setLastMeal, 
       addMealToHistory,
+      removeMealFromHistory,
       clearLastMeal,
       vouchers,
       addRedeemedVoucher,

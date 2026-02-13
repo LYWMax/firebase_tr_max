@@ -10,17 +10,30 @@ import {
   ArrowRight, 
   Plus, 
   Zap,
-  TrendingUp
+  TrendingUp,
+  Trash2
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 export default function MealPlanPage() {
-  const { meals, setLastMeal } = usePoints();
+  const { meals, setLastMeal, removeMealFromHistory } = usePoints();
+  const { toast } = useToast();
 
   const handleSelectMeal = (meal: any) => {
     setLastMeal(meal);
+  };
+
+  const handleDeleteMeal = (e: React.MouseEvent, mealId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    removeMealFromHistory(mealId);
+    toast({
+      title: "Meal Removed",
+      description: "The meal has been deleted from your history.",
+    });
   };
 
   return (
@@ -82,7 +95,7 @@ export default function MealPlanPage() {
           {meals.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {meals.map((meal) => (
-                <Card key={meal.id} className="overflow-hidden border-none shadow-lg rounded-[2rem] bg-white group hover:scale-[1.02] transition-all">
+                <Card key={meal.id} className="overflow-hidden border-none shadow-lg rounded-[2rem] bg-white group hover:scale-[1.02] transition-all relative">
                   <div className="h-40 relative bg-secondary/10 w-full">
                     {meal.image ? (
                       <Image 
@@ -101,10 +114,18 @@ export default function MealPlanPage() {
                       <Badge className="bg-white/90 text-primary border-none font-bold backdrop-blur-sm shadow-sm text-[10px]">
                         {new Date(meal.timestamp).toLocaleDateString()}
                       </Badge>
+                      <Button 
+                        variant="destructive" 
+                        size="icon" 
+                        className="h-6 w-6 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={(e) => handleDeleteMeal(e, meal.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
                     </div>
                   </div>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-lg font-bold font-headline truncate">
+                    <CardTitle className="text-lg font-bold font-headline truncate pr-8">
                       {meal.detectedFoods.join(', ')}
                     </CardTitle>
                     <div className="flex flex-wrap gap-1.5 mt-2">

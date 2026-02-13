@@ -162,7 +162,7 @@ export default function MealAnalysisPage() {
   };
 
   const handleDiscussWithAI = () => {
-    router.push('/chat');
+    router.push('/chat?new=true');
   };
 
   const handleQuizAnswer = (index: number) => {

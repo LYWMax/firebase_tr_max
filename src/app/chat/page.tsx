@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, Suspense } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,7 +27,7 @@ import {
   ChevronDown,
   ChevronUp
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -102,6 +103,10 @@ async function compressImage(dataUri: string, maxWidth = 800, quality = 0.7): Pr
 function ChatInterface() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isNewSessionRequested = searchParams.get('new') === 'true';
+  const hasCreatedNewSession = useRef(false);
+
   const { lastMeal, setLastMeal, meals, clearLastMeal } = usePoints();
   const { user, isUserLoading: isAuthLoading } = useUser();
   const firestore = useFirestore();
@@ -149,11 +154,21 @@ function ChatInterface() {
 
   const { data: messages } = useCollection(messagesQuery);
 
+  // Handle automatic new chat creation if requested via URL
   useEffect(() => {
-    if (sessions && sessions.length > 0 && !activeSessionId) {
+    if (isNewSessionRequested && user && firestore && !hasCreatedNewSession.current) {
+      hasCreatedNewSession.current = true;
+      createNewChat().then(() => {
+        router.replace('/chat');
+      });
+    }
+  }, [isNewSessionRequested, user, firestore, router]);
+
+  useEffect(() => {
+    if (sessions && sessions.length > 0 && !activeSessionId && !isNewSessionRequested) {
       setActiveSessionId(sessions[0].id);
     }
-  }, [sessions, activeSessionId]);
+  }, [sessions, activeSessionId, isNewSessionRequested]);
 
   const createNewChat = async () => {
     if (!firestore || !user) return;
@@ -161,10 +176,16 @@ function ChatInterface() {
     const sessionId = Date.now().toString();
     const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId);
     
+    // Check if we have meal context for a personalized greeting
+    const profile = getUserProfile();
+    const greeting = lastMeal 
+      ? `Hi! I've loaded your analysis for the ${lastMeal.detectedFoods.join(', ')}. How can I help you optimize this meal for your ${profile.goal.replace('_', ' ')} goals?`
+      : "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo!";
+
     const sessionData = {
       id: sessionId,
       userId: user.uid,
-      title: 'New Coaching Session',
+      title: lastMeal ? `Analysis: ${lastMeal.detectedFoods[0]}` : 'New Coaching Session',
       startTime: new Date().toISOString(),
     };
 
@@ -179,7 +200,7 @@ function ChatInterface() {
       userId: user.uid,
       timestamp: new Date().toISOString(),
       sender: 'bot',
-      messageText: "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo!"
+      messageText: greeting
     });
   };
 
@@ -287,7 +308,6 @@ function ChatInterface() {
       
       setLastMeal(mealData);
 
-      // Update the message in Firestore to show that it has been analyzed and store meal ID
       const msgRef = doc(firestore, 'users', user.uid, 'chatSessions', activeSessionId, 'messages', messageId);
       await updateDoc(msgRef, {
         imageAnalysisResult: result.healthAssessment.short[0],
@@ -503,7 +523,6 @@ function ChatInterface() {
 
         <ScrollArea className="flex-1 p-6" ref={scrollAreaRef}>
           <div className="max-w-3xl mx-auto space-y-8">
-            {/* Meal Context Overlay */}
             {lastMeal && (
               <div className="animate-in slide-in-from-top-4 duration-500">
                 <Card className="border-primary/20 bg-primary/5 rounded-[1.5rem] overflow-hidden">
@@ -698,7 +717,9 @@ function ChatInterface() {
 export default function ChatPage() {
   return (
     <SidebarProvider>
-      <ChatInterface />
+      <Suspense fallback={<div className="flex h-screen items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>}>
+        <ChatInterface />
+      </Suspense>
     </SidebarProvider>
   );
 }

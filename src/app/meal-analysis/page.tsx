@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -10,6 +11,7 @@ import {
   Upload, 
   Loader2, 
   CheckCircle2, 
+  XCircle,
   ArrowRight, 
   Utensils, 
   Activity, 
@@ -445,12 +447,42 @@ export default function MealAnalysisPage() {
                 <Trophy className="w-16 h-16 text-primary mx-auto mb-6" />
                 <h2 className="text-3xl font-black font-headline mb-3 text-primary">Knowledge Gained!</h2>
                 <div className="space-y-4 mb-8">
-                  {result.educationalQuiz.questions.map((q, idx) => (
-                    <div key={idx} className="bg-secondary/30 p-4 rounded-xl text-left text-sm">
-                      <p className="font-bold mb-1">{q.question}</p>
-                      <p className="text-xs text-muted-foreground leading-relaxed">{q.explanation}</p>
-                    </div>
-                  ))}
+                  {result.educationalQuiz.questions.map((q, idx) => {
+                    const isCorrect = quizAnswers[idx] === q.correctIndex;
+                    return (
+                      <div key={idx} className={cn(
+                        "p-4 rounded-xl text-left text-sm border-l-4 transition-all",
+                        isCorrect ? "bg-green-500/5 border-green-500/50" : "bg-red-500/5 border-red-500/50"
+                      )}>
+                        <div className="flex items-center gap-3 mb-2">
+                          {isCorrect ? (
+                            <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
+                          ) : (
+                            <XCircle className="h-5 w-5 text-red-600 shrink-0" />
+                          )}
+                          <p className="font-bold leading-tight">{q.question}</p>
+                        </div>
+                        
+                        {!isCorrect && (
+                          <div className="ml-8 mb-3 space-y-1">
+                            <p className="text-[11px] text-muted-foreground uppercase font-bold tracking-wider">Review</p>
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              <span className="bg-red-100 text-red-800 px-2 py-0.5 rounded-md font-medium">
+                                Your Pick: {q.options[quizAnswers[idx]].replace(/^[A-Z][).]\s+/i, '')}
+                              </span>
+                              <span className="bg-green-100 text-green-800 px-2 py-0.5 rounded-md font-medium">
+                                Correct: {q.options[q.correctIndex].replace(/^[A-Z][).]\s+/i, '')}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className="ml-8 bg-white/50 p-3 rounded-lg border border-dashed">
+                          <p className="text-xs text-muted-foreground leading-relaxed italic">{q.explanation}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
                 <div className="flex gap-4 justify-center">
                   <Button onClick={() => setShowQuiz(false)} variant="outline" className="rounded-xl px-8">Review Analysis</Button>

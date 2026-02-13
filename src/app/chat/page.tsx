@@ -122,9 +122,14 @@ function ChatInterface() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showMealContext, setShowMealContext] = useState(true);
+  const [mounted, setMounted] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!isAuthLoading && !user && !isLoggingIn) {
@@ -495,7 +500,7 @@ function ChatInterface() {
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                    <Badge variant="outline" className="text-[10px] uppercase font-bold text-green-600 bg-green-50 border-green-100">Live AI</Badge>
-                   {lastMeal && <Badge variant="outline" className="text-[10px] uppercase font-bold text-primary bg-primary/5 border-primary/10">Meal Context Loaded</Badge>}
+                   {mounted && lastMeal && <Badge variant="outline" className="text-[10px] uppercase font-bold text-primary bg-primary/5 border-primary/10">Meal Context Loaded</Badge>}
                 </div>
              </div>
           </div>
@@ -523,7 +528,7 @@ function ChatInterface() {
 
         <ScrollArea className="flex-1 p-6" ref={scrollAreaRef}>
           <div className="max-w-3xl mx-auto space-y-8">
-            {lastMeal && (
+            {mounted && lastMeal && (
               <div className="animate-in slide-in-from-top-4 duration-500">
                 <Card className="border-primary/20 bg-primary/5 rounded-[1.5rem] overflow-hidden">
                   <div className="p-4 flex items-center justify-between bg-primary/10">
@@ -692,7 +697,7 @@ function ChatInterface() {
               </div>
               <div className="relative flex-1 group">
                 <Input
-                  placeholder={lastMeal ? "Ask me about your lunch!" : "Chat with your coach or generate inspiration..."}
+                  placeholder={mounted && lastMeal ? "Ask me about your lunch!" : "Chat with your coach or generate inspiration..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}

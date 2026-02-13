@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase, UserCheck, UserPlus, Info, TrendingUp, Sparkles, AudioLines } from "lucide-react";
@@ -11,6 +12,11 @@ import { cn } from "@/lib/utils";
 
 export default function Home() {
   const { points, userProfile, meals } = usePoints();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const isCoreComplete = userProfile.goal && userProfile.activityLevel;
   const isStatsComplete = userProfile.height && userProfile.weight;
@@ -32,14 +38,16 @@ export default function Home() {
         <div className="relative z-10 max-w-2xl">
           <div className="flex items-center gap-3 mb-4">
              <h1 className="text-4xl font-bold font-headline">Welcome back, Athlete!</h1>
-             <Link href="/settings">
-                <Badge className={cn("px-3 py-1 font-bold border cursor-pointer hover:opacity-80 transition-opacity", completenessColor)}>
-                  Profile: {completenessLabel}
-                </Badge>
-             </Link>
+             {mounted && (
+               <Link href="/settings">
+                  <Badge className={cn("px-3 py-1 font-bold border cursor-pointer hover:opacity-80 transition-opacity", completenessColor)}>
+                    Profile: {completenessLabel}
+                  </Badge>
+               </Link>
+             )}
           </div>
           <p className="text-lg opacity-90 mb-6">
-            You've earned <span className="font-bold">{points} points</span> and tracked <span className="font-bold">{meals.length} meals</span>.
+            You've earned <span className="font-bold">{mounted ? points : 0} points</span> and tracked <span className="font-bold">{mounted ? meals.length : 0} meals</span>.
           </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/chat">
@@ -62,7 +70,7 @@ export default function Home() {
         </div>
       </header>
 
-      {!isStatsComplete && (
+      {mounted && !isStatsComplete && (
         <Card className="border-accent/20 bg-accent/5 rounded-2xl">
           <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">

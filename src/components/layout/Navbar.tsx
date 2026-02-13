@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils, Briefcase, Settings, TrendingUp } from 'lucide-react';
@@ -22,6 +23,11 @@ const navItems = [
 export function Navbar() {
   const pathname = usePathname();
   const { points } = usePoints();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <nav className="bg-white border-b sticky top-0 z-50">
@@ -52,7 +58,7 @@ export function Navbar() {
 
           <div className="flex items-center bg-accent/20 px-3 py-1.5 rounded-full border border-accent/30 ml-2">
             <Trophy className="h-4 w-4 text-accent mr-2" />
-            <span className="text-sm font-bold text-accent-foreground">{points} pts</span>
+            <span className="text-sm font-bold text-accent-foreground">{mounted ? points : 0} pts</span>
           </div>
         </div>
       </div>

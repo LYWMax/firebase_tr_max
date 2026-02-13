@@ -106,6 +106,8 @@ function ChatInterface() {
   const auth = useAuth();
   
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -187,6 +189,22 @@ function ChatInterface() {
       setActiveSessionId(null);
     }
     toast({ title: "Session deleted" });
+  };
+
+  const startEditing = (s: any) => {
+    setEditingSessionId(s.id);
+    setEditingTitle(s.title);
+  };
+
+  const saveRename = async (sessionId: string) => {
+    if (!firestore || !user || !editingTitle.trim()) {
+      setEditingSessionId(null);
+      return;
+    }
+    const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId);
+    await updateDoc(sessionRef, { title: editingTitle.trim() });
+    setEditingSessionId(null);
+    toast({ title: "Session renamed" });
   };
 
   const scrollToBottom = () => {
@@ -386,23 +404,43 @@ function ChatInterface() {
             <SidebarMenu className="p-4 gap-2">
               {sessions?.map((s) => (
                 <SidebarMenuItem key={s.id} className="group/menu-item relative">
-                  <SidebarMenuButton 
-                    isActive={activeSessionId === s.id}
-                    onClick={() => setActiveSessionId(s.id)}
-                    className={cn(
-                      "rounded-2xl h-14 px-4 transition-all duration-300",
-                      activeSessionId === s.id ? "bg-primary/15 text-primary font-black shadow-inner" : "hover:bg-primary/5"
-                    )}
-                  >
-                    <MessageSquare className="h-4 w-4 shrink-0 opacity-50" />
-                    <span className="truncate text-sm">{s.title}</span>
-                  </SidebarMenuButton>
-                  <SidebarMenuAction 
-                    onClick={(e) => deleteSession(e, s.id)}
-                    className="opacity-0 group-hover/menu-item:opacity-100 transition-opacity"
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive/50 hover:text-destructive" />
-                  </SidebarMenuAction>
+                  {editingSessionId === s.id ? (
+                    <div className="px-2 py-1">
+                      <Input
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') saveRename(s.id);
+                          if (e.key === 'Escape') setEditingSessionId(null);
+                        }}
+                        onBlur={() => saveRename(s.id)}
+                        autoFocus
+                        className="h-10 rounded-xl border-primary/20 bg-white focus-visible:ring-primary/20"
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <SidebarMenuButton 
+                        isActive={activeSessionId === s.id}
+                        onClick={() => setActiveSessionId(s.id)}
+                        onDoubleClick={() => startEditing(s)}
+                        className={cn(
+                          "rounded-2xl h-14 px-4 transition-all duration-300",
+                          activeSessionId === s.id ? "bg-primary/15 text-primary font-black shadow-inner" : "hover:bg-primary/5"
+                        )}
+                        tooltip="Double click to rename"
+                      >
+                        <MessageSquare className="h-4 w-4 shrink-0 opacity-50" />
+                        <span className="truncate text-sm">{s.title}</span>
+                      </SidebarMenuButton>
+                      <SidebarMenuAction 
+                        onClick={(e) => deleteSession(e, s.id)}
+                        className="opacity-0 group-hover/menu-item:opacity-100 transition-opacity"
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive/50 hover:text-destructive" />
+                      </SidebarMenuAction>
+                    </>
+                  )}
                 </SidebarMenuItem>
               ))}
               {isSessionsLoading && (

@@ -1,11 +1,8 @@
+
 'use server';
 
 /**
- * @fileOverview A chatbot that answers fitness-related questions using a knowledge base and web search.
- *
- * - chatbotAnswersFitnessQuestions - A function that handles answering fitness questions.
- * - ChatbotAnswersFitnessQuestionsInput - The input type for the chatbotAnswersFitnessQuestions function.
- * - ChatbotAnswersFitnessQuestionsOutput - The return type for the chatbotAnswersFitnessQuestions function.
+ * @fileOverview A chatbot that answers fitness-related questions using a knowledge base, web search, and meal context.
  */
 
 import {ai} from '@/ai/genkit';
@@ -13,6 +10,7 @@ import {z} from 'genkit';
 
 const ChatbotAnswersFitnessQuestionsInputSchema = z.object({
   question: z.string().describe('The fitness-related question from the user.'),
+  mealContext: z.any().optional().describe('Context about a recently analyzed meal.'),
 });
 export type ChatbotAnswersFitnessQuestionsInput = z.infer<typeof ChatbotAnswersFitnessQuestionsInputSchema>;
 
@@ -33,8 +31,6 @@ const knowledgeBaseTool = ai.defineTool({
   }),
   outputSchema: z.string(),
 }, async (input) => {
-  // TODO: Implement the knowledge base retrieval logic here.
-  // For now, return a placeholder response.
   return `This is a placeholder response from the knowledge base for query: ${input.query}`;
 });
 
@@ -46,8 +42,6 @@ const webSearchTool = ai.defineTool({
   }),
   outputSchema: z.string(),
 }, async (input) => {
-  // TODO: Implement the web search logic here.
-  // For now, return a placeholder response.
   return `This is a placeholder response from the web search for query: ${input.query}`;
 });
 
@@ -56,8 +50,25 @@ const prompt = ai.definePrompt({
   input: {schema: ChatbotAnswersFitnessQuestionsInputSchema},
   output: {schema: ChatbotAnswersFitnessQuestionsOutputSchema},
   tools: [knowledgeBaseTool, webSearchTool],
-  system: `You are a helpful fitness chatbot. Answer the user's question using the following steps:\n1. First, try to answer the question using the fitnessKnowledgeBase tool. If the tool returns a relevant answer, use it.\n2. If the knowledge base doesn't have the answer, use the webSearch tool to find the answer on the web.\n3. If you find an answer using either tool, summarize the answer and present it to the user in a clear and concise way.\n4. If you cannot find an answer using either tool, respond that you are unable to find an answer at this time.`,
-  prompt: `Question: {{{question}}}`, // Removed redundant newline
+  system: `You are NutriGuide, a helpful fitness and nutrition coach. 
+
+If a "mealContext" is provided, it means the user is asking about a specific meal they just analyzed. Use the details in that context (foods, macros, health assessment) to give highly personalized advice.
+
+Answer the user's question using the following steps:
+1. If there is meal context, prioritize answering based on that specific meal data.
+2. Otherwise, try to answer the question using the fitnessKnowledgeBase tool. 
+3. If the knowledge base doesn't have the answer, use the webSearch tool.
+4. Summarize the answer clearly and concisely.
+5. If you cannot find an answer, respond that you are unable to find an answer at this time.`,
+  prompt: `
+{{#if mealContext}}
+The user recently analyzed this meal:
+Foods: {{mealContext.detectedFoods}}
+Macros: Carbs: {{mealContext.nutritionalEvaluation.carbohydrates}}, Protein: {{mealContext.nutritionalEvaluation.protein}}, Veggies: {{mealContext.nutritionalEvaluation.vegetables}}
+Assessment: {{mealContext.healthAssessment}}
+{{/if}}
+
+Question: {{{question}}}`,
 });
 
 const chatbotAnswersFitnessQuestionsFlow = ai.defineFlow(

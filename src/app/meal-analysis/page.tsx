@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
   Camera, 
@@ -17,8 +19,7 @@ import {
   X,
   Trophy,
   BrainCircuit,
-  HelpCircle,
-  RefreshCcw
+  MessageSquareShare
 } from "lucide-react";
 import { analyzeMeal, type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
@@ -38,8 +39,9 @@ const STEPS: ProcessingStep[] = [
 ];
 
 export default function MealAnalysisPage() {
+  const router = useRouter();
   const { toast } = useToast();
-  const { addPoints } = usePoints();
+  const { addPoints, setLastMeal } = usePoints();
   const [image, setImage] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
@@ -84,6 +86,12 @@ export default function MealAnalysisPage() {
     try {
       const data = await analyzeMeal({ photoDataUri: image });
       setResult(data);
+      // Save to global context
+      setLastMeal({
+        ...data,
+        image,
+        timestamp: Date.now()
+      });
     } catch (error: any) {
       console.error(error);
       toast({
@@ -94,6 +102,10 @@ export default function MealAnalysisPage() {
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  const handleDiscussWithAI = () => {
+    router.push('/chat');
   };
 
   const handleQuizAnswer = (index: number) => {
@@ -163,7 +175,7 @@ export default function MealAnalysisPage() {
             <div className="space-y-2">
               <h3 className="text-xl font-bold font-headline">{image ? "Ready to Analyze?" : "Select a Photo"}</h3>
               <p className="text-sm text-muted-foreground max-w-xs">
-                {image ? "NutriGuide is ready to inspect your meal for balance and generate your quiz." : "Take a photo of your meal to get nutritional feedback and earn points."}
+                Take a photo of your meal to get nutritional feedback and earn points.
               </p>
             </div>
 
@@ -323,20 +335,34 @@ export default function MealAnalysisPage() {
               </Card>
            </div>
 
-           <div className="bg-accent/10 border-2 border-accent/20 rounded-[2rem] p-8 flex flex-col items-center gap-4 text-center">
-              <BrainCircuit className="h-12 w-12 text-accent" />
-              <div className="space-y-1">
-                <h3 className="text-2xl font-black font-headline text-accent">Personalized Learning</h3>
-                <p className="text-muted-foreground">Take a quick quiz based on this meal to earn 50 points!</p>
-              </div>
-              <Button size="lg" className="bg-accent hover:bg-accent/90 text-white rounded-xl px-12" onClick={() => setShowQuiz(true)}>
-                Start Meal Quiz
-                <Trophy className="ml-2 h-4 w-4" />
-              </Button>
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <Card className="border-none shadow-xl rounded-[2rem] bg-accent/5 flex flex-col items-center justify-center p-8 text-center gap-4">
+                <BrainCircuit className="h-10 w-10 text-accent" />
+                <div className="space-y-1">
+                  <h3 className="text-xl font-black font-headline text-accent">Personalized Quiz</h3>
+                  <p className="text-xs text-muted-foreground">Test your knowledge for 50 pts!</p>
+                </div>
+                <Button className="bg-accent hover:bg-accent/90 w-full rounded-xl" onClick={() => setShowQuiz(true)}>
+                  Start Meal Quiz
+                </Button>
+             </Card>
+
+             <Card className="border-none shadow-xl rounded-[2rem] bg-primary/5 flex flex-col items-center justify-center p-8 text-center gap-4">
+                <div className="p-3 bg-primary/10 rounded-full">
+                  <MessageSquareShare className="h-8 w-8 text-primary" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-xl font-black font-headline text-primary">Chat with Coach</h3>
+                  <p className="text-xs text-muted-foreground">Discuss this meal with NutriGuide AI.</p>
+                </div>
+                <Button variant="outline" className="border-primary/20 text-primary w-full rounded-xl hover:bg-primary/10" onClick={handleDiscussWithAI}>
+                  Talk to Coach
+                </Button>
+             </Card>
            </div>
 
            <div className="flex justify-center pt-4">
-              <Button variant="outline" size="lg" className="rounded-xl px-12 border-primary/20 hover:bg-primary/5" onClick={reset}>
+              <Button variant="ghost" className="rounded-xl px-12" onClick={reset}>
                 Analyze Another Meal
               </Button>
            </div>
@@ -346,17 +372,9 @@ export default function MealAnalysisPage() {
            {!quizFinished ? (
               <Card className="shadow-2xl border-primary/20 bg-white/80 backdrop-blur-md rounded-[2.5rem]">
                 <CardHeader className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <Badge variant="outline" className="px-3 py-1 border-primary/30 text-primary font-bold">
-                      Meal Quiz: Question {currentQuizStep + 1} of {result.educationalQuiz.questions.length}
-                    </Badge>
-                  </div>
-                  <div className="w-full h-2.5 bg-secondary/50 rounded-full overflow-hidden border">
-                    <div 
-                      className="h-full bg-primary transition-all duration-500 shadow-[0_0_10px_rgba(139,92,246,0.3)]" 
-                      style={{ width: `${((currentQuizStep) / result.educationalQuiz.questions.length) * 100}%` }}
-                    />
-                  </div>
+                  <Badge variant="outline" className="px-3 py-1 border-primary/30 text-primary font-bold w-fit">
+                    Meal Quiz: Q{currentQuizStep + 1}
+                  </Badge>
                   <CardTitle className="text-2xl font-bold font-headline pt-2">
                     {result.educationalQuiz.questions[currentQuizStep].question}
                   </CardTitle>
@@ -369,7 +387,7 @@ export default function MealAnalysisPage() {
                       className="w-full justify-start text-left h-auto py-5 px-6 border-2 hover:bg-primary/5 hover:border-primary/50 rounded-2xl group transition-all"
                       onClick={() => handleQuizAnswer(idx)}
                     >
-                      <span className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center mr-4 text-xs font-bold group-hover:bg-primary group-hover:text-white transition-colors">
+                      <span className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center mr-4 text-xs font-bold group-hover:bg-primary group-hover:text-white">
                         {String.fromCharCode(65 + idx)}
                       </span>
                       <span className="font-medium">{option}</span>
@@ -378,43 +396,20 @@ export default function MealAnalysisPage() {
                 </CardContent>
               </Card>
            ) : (
-              <Card className="text-center p-12 shadow-2xl border-primary/20 bg-white/90 backdrop-blur-xl rounded-[2.5rem] animate-in slide-in-from-bottom-4">
-                <div className="mb-8 flex justify-center">
-                   <div className="relative">
-                      <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full scale-150 animate-pulse" />
-                      <div className="relative w-24 h-24 bg-primary rounded-3xl flex items-center justify-center shadow-lg transform rotate-3">
-                         <Trophy className="w-12 h-12 text-white" />
-                      </div>
-                   </div>
-                </div>
-                
-                <h2 className="text-4xl font-black font-headline mb-3 text-primary">Knowledge Gained!</h2>
-                
-                <div className="space-y-6 mb-10">
+              <Card className="text-center p-12 shadow-2xl border-primary/20 bg-white/90 backdrop-blur-xl rounded-[2.5rem]">
+                <Trophy className="w-16 h-16 text-primary mx-auto mb-6" />
+                <h2 className="text-3xl font-black font-headline mb-3 text-primary">Knowledge Gained!</h2>
+                <div className="space-y-4 mb-8">
                   {result.educationalQuiz.questions.map((q, idx) => (
-                    <div key={idx} className="bg-secondary/30 p-4 rounded-2xl text-left border border-white">
-                      <div className="flex items-center gap-2 mb-2">
-                        {quizAnswers[idx] === q.correctIndex ? (
-                          <CheckCircle2 className="h-5 w-5 text-green-500" />
-                        ) : (
-                          <X className="h-5 w-5 text-red-500" />
-                        )}
-                        <span className="font-bold text-sm">{q.question}</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground ml-7 leading-relaxed">
-                        <span className="font-bold text-primary">Insight:</span> {q.explanation}
-                      </p>
+                    <div key={idx} className="bg-secondary/30 p-4 rounded-xl text-left text-sm">
+                      <p className="font-bold mb-1">{q.question}</p>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{q.explanation}</p>
                     </div>
                   ))}
                 </div>
-
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button onClick={() => setShowQuiz(false)} variant="outline" size="lg" className="rounded-xl px-8 border-2">
-                    Review Analysis
-                  </Button>
-                  <Button onClick={reset} size="lg" className="rounded-xl px-10 shadow-lg shadow-primary/25">
-                    Analyze Next Meal
-                  </Button>
+                <div className="flex gap-4 justify-center">
+                  <Button onClick={() => setShowQuiz(false)} variant="outline" className="rounded-xl px-8">Review Analysis</Button>
+                  <Button onClick={handleDiscussWithAI} className="rounded-xl px-8">Talk to Coach</Button>
                 </div>
               </Card>
            )}

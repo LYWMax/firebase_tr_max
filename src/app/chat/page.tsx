@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
 import { 
   MessageSquare, 
   Image as ImageIcon, 
@@ -16,7 +18,9 @@ import {
   X,
   Sparkles,
   AlertCircle,
-  Volume2
+  Volume2,
+  Utensils,
+  Trash2
 } from "lucide-react";
 import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitness-questions";
 import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
@@ -24,12 +28,13 @@ import { generateImage } from "@/ai/flows/generate-image";
 import { textToSpeech } from "@/ai/flows/text-to-speech";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { usePoints } from "@/lib/state-store.tsx";
 
 type Message = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  type?: 'text' | 'image' | 'generated' | 'error';
+  type?: 'text' | 'image' | 'generated' | 'error' | 'context-info';
   imagePreview?: string;
   audioUrl?: string;
   isAudioLoading?: boolean;
@@ -37,8 +42,9 @@ type Message = {
 
 export default function ChatPage() {
   const { toast } = useToast();
+  const { lastMeal, clearLastMeal } = usePoints();
   const [messages, setMessages] = useState<Message[]>([
-    { id: '1', role: 'assistant', content: "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo! You can also click the sparkles to generate a fitness inspiration image." }
+    { id: '1', role: 'assistant', content: "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo!" }
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -135,14 +141,8 @@ export default function ChatPage() {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         type: 'error',
-        content: error.message || "I couldn't generate that image right now. Please try a different description."
+        content: error.message || "I couldn't generate that image right now."
       }]);
-      
-      toast({
-        title: "Generation Failed",
-        description: error.message || "Could not generate image.",
-        variant: "destructive"
-      });
     } finally {
       setIsGenerating(false);
     }
@@ -175,7 +175,10 @@ export default function ChatPage() {
         response = { answer: result.feedback };
         setSelectedImage(null);
       } else {
-        const result = await chatbotAnswersFitnessQuestions({ question: currentInput });
+        const result = await chatbotAnswersFitnessQuestions({ 
+          question: currentInput,
+          mealContext: lastMeal 
+        });
         response = { answer: result.answer };
       }
 
@@ -190,7 +193,7 @@ export default function ChatPage() {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         type: 'error',
-        content: "Oops! Something went wrong. " + (error.message || "Please try again later.")
+        content: "Oops! Something went wrong."
       }]);
     } finally {
       setIsTyping(false);
@@ -212,6 +215,29 @@ export default function ChatPage() {
       </div>
 
       <Card className="flex-1 overflow-hidden flex flex-col bg-white/50 backdrop-blur-sm shadow-xl border-primary/20">
+        {lastMeal && (
+          <div className="bg-primary/10 px-4 py-2 border-b border-primary/20 flex items-center justify-between">
+            <div className="flex items-center gap-2 overflow-hidden">
+              <div className="w-8 h-8 rounded-md overflow-hidden shrink-0 border border-white">
+                <img src={lastMeal.image} alt="Context meal" className="w-full h-full object-cover" />
+              </div>
+              <div className="text-[10px] truncate">
+                <p className="font-bold text-primary">Discussing: {lastMeal.detectedFoods.slice(0, 2).join(', ')}...</p>
+                <p className="text-muted-foreground opacity-70">Coach is reviewing this meal</p>
+              </div>
+            </div>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-6 w-6 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+              onClick={clearLastMeal}
+              title="Clear meal context"
+            >
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
+
         <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
           <div className="space-y-6">
             {messages.map((msg) => (
@@ -278,7 +304,7 @@ export default function ChatPage() {
                   <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-primary/10 flex items-center gap-2 shadow-sm">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
                     <span className="text-xs text-muted-foreground font-medium">
-                      {isGenerating ? "NutriGuide is painting..." : "NutriGuide is thinking..."}
+                      {isGenerating ? "Creating inspiration..." : "Coach is thinking..."}
                     </span>
                   </div>
               </div>
@@ -329,20 +355,17 @@ export default function ChatPage() {
             </div>
             <div className="relative flex-1">
               <Input
-                placeholder={selectedImage ? "Describe this image..." : "Ask NutriGuide or describe an image..."}
+                placeholder={selectedImage ? "Describe this image..." : lastMeal ? "Ask about your meal..." : "Ask NutriGuide..."}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 className="pr-10 bg-secondary/30 border-none focus-visible:ring-primary h-10 rounded-xl"
               />
             </div>
-            <Button onClick={handleSend} disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} className="h-10 px-4 rounded-xl shadow-lg shadow-primary/20">
+            <Button onClick={handleSend} disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} className="h-10 px-4 rounded-xl shadow-lg">
               <Send className="h-4 w-4" />
             </Button>
           </div>
-          <p className="text-[10px] text-muted-foreground mt-2 text-center">
-            AI can make mistakes. Audio generation uses Gemini TTS.
-          </p>
         </div>
       </Card>
     </div>

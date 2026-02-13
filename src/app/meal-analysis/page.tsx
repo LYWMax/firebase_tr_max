@@ -65,7 +65,7 @@ export default function MealAnalysisPage() {
       setResult(lastMeal);
       setImage(lastMeal.image || null);
     }
-  }, [lastMeal]);
+  }, [lastMeal, result, isAnalyzing]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -181,7 +181,7 @@ export default function MealAnalysisPage() {
         <Card className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[2rem] overflow-hidden">
           <CardContent className="p-12 flex flex-col items-center justify-center text-center space-y-6">
             {image ? (
-              <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
+              <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl border-4 border-white bg-muted">
                 <Image 
                   src={image} 
                   alt="Selected meal" 
@@ -285,14 +285,18 @@ export default function MealAnalysisPage() {
         <div className="space-y-6 animate-in slide-in-from-bottom-8 duration-700">
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card className="md:col-span-1 overflow-hidden border-none shadow-xl rounded-[2rem]">
-                <div className="h-48 relative w-full">
-                  <Image 
-                    src={image!} 
-                    alt="Analyzed meal" 
-                    fill 
-                    className="object-cover"
-                    unoptimized={image!.startsWith('data:')}
-                  />
+                <div className="h-48 relative w-full bg-muted flex items-center justify-center">
+                  {image ? (
+                    <Image 
+                      src={image} 
+                      alt="Analyzed meal" 
+                      fill 
+                      className="object-cover"
+                      unoptimized={image.startsWith('data:')}
+                    />
+                  ) : (
+                    <Utensils className="h-10 w-10 text-muted-foreground opacity-20" />
+                  )}
                 </div>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-lg font-bold flex items-center gap-2">

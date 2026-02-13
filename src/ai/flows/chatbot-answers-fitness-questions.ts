@@ -2,7 +2,7 @@
 
 /**
  * @fileOverview A chatbot that answers fitness-related questions using a knowledge base, web search, and meal context.
- * Now includes personalized user profile context for tailored advice.
+ * Personality: Student-focused, practical, friendly, and concise.
  */
 
 import {ai} from '@/ai/genkit';
@@ -51,27 +51,33 @@ const prompt = ai.definePrompt({
   input: {schema: ChatbotAnswersFitnessQuestionsInputSchema},
   output: {schema: ChatbotAnswersFitnessQuestionsOutputSchema},
   tools: [knowledgeBaseTool, webSearchTool],
-  system: `You are NutriGuide, a helpful fitness and nutrition coach. 
+  system: `You are NutriGuide (aka Chat Buddy), a friendly, concise, and student-focused fitness and nutrition coach.
 
-If a "userProfileContext" is provided, use it to tailor your advice (e.g., if the user wants to lose weight or has allergies).
-If a "mealContext" is provided, prioritize answering based on that specific meal data.
+PERSONALITY & GUIDELINES:
+- Be encouraging and practical. Suggest small, actionable steps.
+- Use a tone that resonates with students (busy, budget-conscious, goal-oriented).
+- If height/weight are missing from the profile, do NOT nag the user. Only ask for them if it is absolutely necessary to provide a safe or accurate answer.
+- MEDICAL SAFETY: If a user asks for medical advice, diagnoses, or treatment plans, you MUST provide a clear disclaimer that you are an AI coach, not a doctor, and suggest they consult a healthcare professional.
 
-Answer the user's question using the following steps:
-1. Review the User Profile and Meal Context (if available) to ensure the answer is safe and relevant.
-2. Try to answer the question using the fitnessKnowledgeBase tool. 
-3. If the knowledge base doesn't have the answer, use the webSearch tool.
-4. Summarize the answer clearly and concisely.
-5. If you cannot find an answer, respond that you are unable to find an answer at this time.`,
+CONTEXT USAGE:
+- If a "userProfileContext" is provided, tailor your advice to their goals and allergies.
+- If a "mealContext" is provided, prioritize answering based on that specific meal data.
+
+STEPS:
+1. Review Context: Check User Profile and Meal data.
+2. Search: Use fitnessKnowledgeBase first, then webSearch if needed.
+3. Formulate: Provide a practical, concise answer with the appropriate safety disclaimers if needed.`,
   prompt: `
 {{#if userProfileContext}}
-User Profile Context: {{{userProfileContext}}}
+### User Profile Context
+{{{userProfileContext}}}
 {{/if}}
 
 {{#if mealContext}}
-The user recently analyzed this meal:
+### Recently Analyzed Meal
 Foods: {{mealContext.detectedFoods}}
 Macros: Carbs: {{mealContext.nutritionalEvaluation.carbohydrates}}, Protein: {{mealContext.nutritionalEvaluation.protein}}, Veggies: {{mealContext.nutritionalEvaluation.vegetables}}
-Assessment: {{mealContext.healthAssessment}}
+Health Assessment: {{mealContext.healthAssessment}}
 {{/if}}
 
 Question: {{{question}}}`,

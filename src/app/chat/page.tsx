@@ -3,6 +3,7 @@
 
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,7 +15,6 @@ import {
   Send, 
   User, 
   Bot, 
-  Upload, 
   Loader2, 
   X,
   Sparkles,
@@ -24,9 +24,6 @@ import {
   Trash2,
   Plus,
   History,
-  Menu,
-  ChevronLeft,
-  ChevronRight,
   Check,
   FlaskConical,
   ExternalLink
@@ -40,7 +37,6 @@ import {
   SidebarMenuButton,
   SidebarMenuAction,
   SidebarProvider,
-  SidebarTrigger,
   SidebarFooter,
   useSidebar
 } from "@/components/ui/sidebar";
@@ -90,7 +86,6 @@ function ChatInterface() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  // Initialize from LocalStorage
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -110,7 +105,6 @@ function ChatInterface() {
     }
   }, []);
 
-  // Save to LocalStorage
   useEffect(() => {
     if (sessions.length > 0) {
       try {
@@ -211,7 +205,6 @@ function ChatInterface() {
         timestamp: Date.now()
       });
 
-      // Update message state locally
       updateSessionMessages(activeSessionId, activeSession!.messages.map(m => 
         m.id === msgId ? { ...m, isAddedToMealPlan: true } : m
       ));
@@ -221,7 +214,6 @@ function ChatInterface() {
         description: "Analysis complete. You can now view the full details in the dashboard.",
       });
 
-      // Optional: Add an automated assistant follow-up
       const followUp: Message = {
         id: (Date.now() + 2).toString(),
         role: 'assistant',
@@ -459,9 +451,15 @@ function ChatInterface() {
         {lastMeal && (
           <div className="bg-primary/5 px-4 py-2 border-b border-primary/10 flex items-center justify-between animate-in slide-in-from-top duration-300">
             <div className="flex items-center gap-3 overflow-hidden">
-              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border-2 border-white shadow-sm bg-muted flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border-2 border-white shadow-sm bg-muted flex items-center justify-center relative">
                 {lastMeal.image ? (
-                  <img src={lastMeal.image} alt="Context meal" className="w-full h-full object-cover" />
+                  <Image 
+                    src={lastMeal.image} 
+                    alt="Context meal" 
+                    fill 
+                    className="object-cover" 
+                    unoptimized={lastMeal.image.startsWith('data:')}
+                  />
                 ) : (
                   <Utensils className="h-4 w-4 text-muted-foreground" />
                 )}
@@ -509,7 +507,13 @@ function ChatInterface() {
                         "relative rounded-2xl overflow-hidden shadow-lg border-4 border-white",
                         msg.type === 'generated' ? "w-full aspect-square md:w-96 md:h-96" : "w-64 h-64"
                       )}>
-                        <img src={msg.imagePreview} alt="Content" className="object-cover w-full h-full" />
+                        <Image 
+                          src={msg.imagePreview} 
+                          alt="Content" 
+                          fill 
+                          className="object-cover" 
+                          unoptimized={msg.imagePreview.startsWith('data:')}
+                        />
                       </div>
                     )}
                     {msg.content && (
@@ -605,7 +609,15 @@ function ChatInterface() {
           <div className="max-w-3xl mx-auto">
             {selectedImage && (
               <div className="mb-4 relative inline-block animate-in zoom-in duration-200">
-                <img src={selectedImage} alt="Selected" className="h-24 w-24 object-cover rounded-2xl border-4 border-primary/20 shadow-xl" />
+                <div className="h-24 w-24 relative rounded-2xl border-4 border-primary/20 shadow-xl overflow-hidden">
+                  <Image 
+                    src={selectedImage} 
+                    alt="Selected" 
+                    fill 
+                    className="object-cover" 
+                    unoptimized={selectedImage.startsWith('data:')}
+                  />
+                </div>
                 <button 
                   onClick={() => setSelectedImage(null)}
                   className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1.5 shadow-lg hover:bg-destructive/90 transition-all hover:scale-110"

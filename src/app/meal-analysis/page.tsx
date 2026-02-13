@@ -3,6 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +23,6 @@ import {
   BrainCircuit,
   MessageSquareShare,
   Info,
-  ChevronDown,
-  ChevronUp,
   FileText,
   AlignLeft,
   LayoutDashboard
@@ -31,7 +30,7 @@ import {
 import { analyzeMeal, type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { usePoints, type MealContextData } from "@/lib/state-store.tsx";
+import { usePoints } from "@/lib/state-store.tsx";
 import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
 
 type ProcessingStep = {
@@ -61,7 +60,6 @@ export default function MealAnalysisPage() {
   const [assessmentView, setAssessmentView] = useState<'short' | 'detailed'>('short');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync from global lastMeal if available on mount
   useEffect(() => {
     if (lastMeal && !result && !isAnalyzing) {
       setResult(lastMeal);
@@ -184,7 +182,13 @@ export default function MealAnalysisPage() {
           <CardContent className="p-12 flex flex-col items-center justify-center text-center space-y-6">
             {image ? (
               <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
-                <img src={image} alt="Selected meal" className="object-cover w-full h-full" />
+                <Image 
+                  src={image} 
+                  alt="Selected meal" 
+                  fill 
+                  className="object-cover"
+                  unoptimized={image.startsWith('data:')}
+                />
                 <button 
                   className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg hover:bg-destructive/90 transition-all"
                   onClick={(e) => {
@@ -281,8 +285,14 @@ export default function MealAnalysisPage() {
         <div className="space-y-6 animate-in slide-in-from-bottom-8 duration-700">
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card className="md:col-span-1 overflow-hidden border-none shadow-xl rounded-[2rem]">
-                <div className="h-48 relative">
-                  <img src={image!} alt="Analyzed meal" className="w-full h-full object-cover" />
+                <div className="h-48 relative w-full">
+                  <Image 
+                    src={image!} 
+                    alt="Analyzed meal" 
+                    fill 
+                    className="object-cover"
+                    unoptimized={image!.startsWith('data:')}
+                  />
                 </div>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-lg font-bold flex items-center gap-2">

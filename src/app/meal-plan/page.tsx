@@ -7,14 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { 
   Utensils, 
-  Calendar, 
   ArrowRight, 
-  Trash2, 
   Plus, 
-  Activity, 
   Zap,
-  TrendingUp,
-  LayoutDashboard
+  TrendingUp
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -87,9 +83,15 @@ export default function MealPlanPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {meals.map((meal) => (
                 <Card key={meal.id} className="overflow-hidden border-none shadow-lg rounded-[2rem] bg-white group hover:scale-[1.02] transition-all">
-                  <div className="h-40 relative bg-secondary/10">
+                  <div className="h-40 relative bg-secondary/10 w-full">
                     {meal.image ? (
-                      <img src={meal.image} alt="Meal" className="w-full h-full object-cover" />
+                      <Image 
+                        src={meal.image} 
+                        alt="Meal" 
+                        fill 
+                        className="object-cover"
+                        unoptimized={meal.image.startsWith('data:')}
+                      />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
                         <Utensils className="h-10 w-10 text-primary/20" />

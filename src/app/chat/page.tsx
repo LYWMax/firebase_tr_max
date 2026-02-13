@@ -20,8 +20,10 @@ import {
   Trash2,
   Plus,
   History,
-  FlaskConical
+  FlaskConical,
+  LayoutDashboard
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -87,7 +89,6 @@ async function compressImage(dataUri: string, maxWidth = 800, quality = 0.7): Pr
       }
 
       ctx.drawImage(img, 0, 0, width, height);
-      // Using JPEG for better compression of photos
       resolve(canvas.toDataURL('image/jpeg', quality));
     };
     img.onerror = () => resolve(dataUri);
@@ -96,6 +97,7 @@ async function compressImage(dataUri: string, maxWidth = 800, quality = 0.7): Pr
 
 function ChatInterface() {
   const { toast } = useToast();
+  const router = useRouter();
   const { lastMeal, setLastMeal } = usePoints();
   const { user, isUserLoading: isAuthLoading } = useUser();
   const firestore = useFirestore();
@@ -108,6 +110,7 @@ function ChatInterface() {
   const [isAnalyzingGenerated, setIsAnalyzingGenerated] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [analyzedMessageId, setAnalyzedMessageId] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -204,7 +207,6 @@ function ChatInterface() {
       const reader = new FileReader();
       reader.onloadend = async () => {
         const rawBase64 = reader.result as string;
-        // Pre-compress on selection to avoid memory/storage issues early
         const compressed = await compressImage(rawBase64);
         setSelectedImage(compressed);
       };
@@ -216,7 +218,6 @@ function ChatInterface() {
     if (!firestore || !user || !activeSessionId) return;
     
     let processedImage = image;
-    // Ensure any image stored in Firestore is compressed below the 1MB document limit
     if (image && image.startsWith('data:') && image.length > 500000) {
       processedImage = await compressImage(image);
     }
@@ -239,9 +240,10 @@ function ChatInterface() {
       const title = text.slice(0, 30) + (text.length > 30 ? '...' : '');
       setDoc(sessionRef, { title }, { merge: true });
     }
+    return messageId;
   };
 
-  const handleAddToMealPlan = async (imageUrl: string) => {
+  const handleAddToMealPlan = async (imageUrl: string, messageId: string) => {
     if (!activeSessionId || !user) return;
     
     setIsAnalyzingGenerated(true);
@@ -261,12 +263,14 @@ function ChatInterface() {
         timestamp: Date.now()
       });
 
+      setAnalyzedMessageId(messageId);
+
       toast({
-        title: "Added to Meal Lab!",
-        description: "Your generated meal has been analyzed and saved.",
+        title: "Analysis Complete!",
+        description: "You can now view the full nutritional report.",
       });
 
-      await saveMessage('bot', `I've analyzed that generated meal! It contains ${result.detectedFoods.join(', ')}. You can see the full report in the Meal Plan dashboard.`);
+      await saveMessage('bot', `Great! I've analyzed that meal. It looks like it has ${result.detectedFoods.join(', ')}. You can see the full dashboard breakdown or ask me questions about it here.`);
 
     } catch (error: any) {
       console.error(error);
@@ -289,7 +293,6 @@ function ChatInterface() {
 
     try {
       const result = await generateImage({ prompt: promptText });
-      // Compress the generated output immediately before saving to Firestore
       const compressedUrl = await compressImage(result.imageUrl);
       await saveMessage('bot', `Here is your visual inspiration for: "${promptText}".`, compressedUrl);
     } catch (error: any) {
@@ -437,18 +440,6 @@ function ChatInterface() {
                           className="object-cover transition-transform duration-700 group-hover/img:scale-110" 
                           unoptimized={true}
                         />
-                        {msg.sender === 'bot' && (
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center p-6">
-                            <Button 
-                              onClick={() => handleAddToMealPlan(msg.imageUrl!)}
-                              className="bg-white text-primary hover:bg-secondary rounded-2xl font-black gap-2"
-                              disabled={isAnalyzingGenerated}
-                            >
-                              <FlaskConical className="h-5 w-5" />
-                              Upload to Meal Lab
-                            </Button>
-                          </div>
-                        )}
                       </div>
                     )}
                     
@@ -466,22 +457,33 @@ function ChatInterface() {
                          <CardContent className="p-6 flex items-center justify-between gap-4">
                             <div className="flex items-center gap-4">
                                <div className="p-3 bg-primary/10 rounded-2xl">
-                                  <Utensils className="h-6 w-6 text-primary" />
+                                  {analyzedMessageId === msg.id ? <LayoutDashboard className="h-6 w-6 text-primary" /> : <Utensils className="h-6 w-6 text-primary" />}
                                </div>
                                <div>
-                                  <p className="font-black text-sm text-primary">Found a meal?</p>
-                                  <p className="text-xs text-muted-foreground">Analyze this image for nutritional stats.</p>
+                                  <p className="font-black text-sm text-primary">{analyzedMessageId === msg.id ? "Analysis Ready!" : "Found a meal?"}</p>
+                                  <p className="text-xs text-muted-foreground">{analyzedMessageId === msg.id ? "View your detailed nutritional dashboard." : "Analyze this image for nutritional stats."}</p>
                                </div>
                             </div>
-                            <Button 
-                              size="sm" 
-                              onClick={() => handleAddToMealPlan(msg.imageUrl!)}
-                              className="rounded-xl font-bold bg-primary shadow-lg shadow-primary/25 gap-2"
-                              disabled={isAnalyzingGenerated}
-                            >
-                              {isAnalyzingGenerated ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
-                              Start Analysis
-                            </Button>
+                            {analyzedMessageId === msg.id ? (
+                              <Button 
+                                size="sm" 
+                                onClick={() => router.push('/meal-analysis')}
+                                className="rounded-xl font-bold bg-primary shadow-lg shadow-primary/25 gap-2"
+                              >
+                                <LayoutDashboard className="h-4 w-4" />
+                                View Full Report
+                              </Button>
+                            ) : (
+                              <Button 
+                                size="sm" 
+                                onClick={() => handleAddToMealPlan(msg.imageUrl!, msg.id)}
+                                className="rounded-xl font-bold bg-primary shadow-lg shadow-primary/25 gap-2"
+                                disabled={isAnalyzingGenerated}
+                              >
+                                {isAnalyzingGenerated ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
+                                Start Analysis
+                              </Button>
+                            )}
                          </CardContent>
                        </Card>
                     )}

@@ -93,12 +93,13 @@ export default function MealAnalysisPage() {
   const [assessmentView, setAssessmentView] = useState<'short' | 'detailed'>('short');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Load from context on mount or context change
   useEffect(() => {
-    if (lastMeal && !result && !isAnalyzing) {
+    if (lastMeal && !isAnalyzing && !result) {
       setResult(lastMeal);
       setImage(lastMeal.image || null);
     }
-  }, [lastMeal, result, isAnalyzing]);
+  }, [lastMeal, isAnalyzing, result]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -328,7 +329,7 @@ export default function MealAnalysisPage() {
                       alt="Analyzed meal" 
                       fill 
                       className="object-cover"
-                      unoptimized={true}
+                      unoptimized={image.startsWith('data:')}
                     />
                   ) : (
                     <Utensils className="h-10 w-10 text-muted-foreground opacity-20" />

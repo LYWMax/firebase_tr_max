@@ -159,15 +159,24 @@ function ChatInterface() {
 
   const { data: messages } = useCollection(messagesQuery);
 
-  // Handle automatic new chat creation if requested via URL
+  // Handle automatic new chat creation or selection of existing meal chat
   useEffect(() => {
-    if (isNewSessionRequested && user && firestore && !hasCreatedNewSession.current) {
+    if (isNewSessionRequested && user && firestore && !isSessionsLoading && !hasCreatedNewSession.current) {
       hasCreatedNewSession.current = true;
-      createNewChat().then(() => {
+      
+      const mealTitle = lastMeal ? `Analysis: ${lastMeal.detectedFoods[0]}` : null;
+      const existingSession = mealTitle ? sessions?.find(s => s.title === mealTitle) : null;
+
+      if (existingSession) {
+        setActiveSessionId(existingSession.id);
         router.replace('/chat');
-      });
+      } else {
+        createNewChat().then(() => {
+          router.replace('/chat');
+        });
+      }
     }
-  }, [isNewSessionRequested, user, firestore, router]);
+  }, [isNewSessionRequested, user, firestore, router, sessions, isSessionsLoading, lastMeal]);
 
   useEffect(() => {
     if (sessions && sessions.length > 0 && !activeSessionId && !isNewSessionRequested) {
@@ -181,7 +190,6 @@ function ChatInterface() {
     const sessionId = Date.now().toString();
     const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId);
     
-    // Check if we have meal context for a personalized greeting
     const profile = getUserProfile();
     const greeting = lastMeal 
       ? `Hi! I've loaded your analysis for the ${lastMeal.detectedFoods.join(', ')}. How can I help you optimize this meal for your ${profile.goal.replace('_', ' ')} goals?`

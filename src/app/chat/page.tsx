@@ -21,7 +21,8 @@ import {
   Plus,
   History,
   FlaskConical,
-  LayoutDashboard
+  LayoutDashboard,
+  ArrowRight
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { 
@@ -419,6 +420,26 @@ function ChatInterface() {
                    {lastMeal && <Badge variant="outline" className="text-[10px] uppercase font-bold text-primary bg-primary/5 border-primary/10">Meal Context Loaded</Badge>}
                 </div>
              </div>
+          </div>
+          <div className="flex items-center gap-3">
+             <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => router.push('/meal-analysis')}
+                className="hidden sm:flex rounded-xl font-bold border-primary/20 text-primary gap-2"
+             >
+                <LayoutDashboard className="h-4 w-4" />
+                Meal Lab
+             </Button>
+             <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => router.push('/meal-plan')}
+                className="hidden sm:flex rounded-xl font-bold border-accent/20 text-accent gap-2"
+             >
+                <Utensils className="h-4 w-4" />
+                Meal Plan
+             </Button>
           </div>
         </div>
 

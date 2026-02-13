@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils, Briefcase } from 'lucide-react';
+import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils, Briefcase, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePoints } from '@/lib/state-store.tsx';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,7 @@ const navItems = [
   { label: 'Quizzes', href: '/quizzes', icon: Trophy },
   { label: 'Shop', href: '/shop', icon: ShoppingBag },
   { label: 'Backpack', href: '/backpack', icon: Briefcase },
+  { label: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export function Navbar() {
@@ -56,13 +57,13 @@ export function Navbar() {
       </div>
       
       {/* Mobile Nav */}
-      <div className="lg:hidden flex justify-around items-center border-t h-14 bg-white">
+      <div className="lg:hidden flex justify-around items-center border-t h-14 bg-white overflow-x-auto">
          {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center w-full h-full transition-colors",
+                  "flex flex-col items-center justify-center min-w-[60px] h-full transition-colors",
                   pathname === item.href
                     ? "text-primary"
                     : "text-muted-foreground"

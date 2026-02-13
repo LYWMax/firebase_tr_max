@@ -7,6 +7,7 @@ import { type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 const STORAGE_KEY = 'nutriguide_points';
 const MEAL_KEY = 'nutriguide_last_meal';
 const VOUCHERS_KEY = 'nutriguide_redeemed_vouchers';
+const PROFILE_KEY = 'nutriguide_user_profile';
 
 export type MealContextData = AnalyzeMealOutput & { image?: string; timestamp: number };
 
@@ -21,6 +22,28 @@ export type RedeemedVoucher = {
   code: string;
 };
 
+export type UserProfile = {
+  goal: string;
+  activityLevel: string;
+  trainingFrequency: string;
+  timeAvailable: string;
+  dietaryPreferences: string[];
+  allergies: string;
+  height: string;
+  weight: string;
+};
+
+const DEFAULT_PROFILE: UserProfile = {
+  goal: '',
+  activityLevel: '',
+  trainingFrequency: '',
+  timeAvailable: '',
+  dietaryPreferences: [],
+  allergies: '',
+  height: '',
+  weight: '',
+};
+
 type GlobalContextType = {
   points: number;
   addPoints: (amount: number) => void;
@@ -30,6 +53,9 @@ type GlobalContextType = {
   clearLastMeal: () => void;
   vouchers: RedeemedVoucher[];
   addRedeemedVoucher: (voucher: any) => void;
+  userProfile: UserProfile;
+  updateUserProfile: (profile: UserProfile) => void;
+  resetUserProfile: () => void;
 };
 
 const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
@@ -38,6 +64,7 @@ export function PointsProvider({ children }: { children: ReactNode }) {
   const [points, setPoints] = useState<number>(0);
   const [lastMeal, setLastMealState] = useState<MealContextData | null>(null);
   const [vouchers, setVouchers] = useState<RedeemedVoucher[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
@@ -61,6 +88,15 @@ export function PointsProvider({ children }: { children: ReactNode }) {
         setVouchers(JSON.parse(savedVouchers));
       } catch (e) {
         console.error("Failed to parse saved vouchers", e);
+      }
+    }
+
+    const savedProfile = localStorage.getItem(PROFILE_KEY);
+    if (savedProfile) {
+      try {
+        setUserProfile(JSON.parse(savedProfile));
+      } catch (e) {
+        console.error("Failed to parse saved profile", e);
       }
     }
     
@@ -95,7 +131,6 @@ export function PointsProvider({ children }: { children: ReactNode }) {
       try {
         localStorage.setItem(MEAL_KEY, JSON.stringify(meal));
       } catch (e) {
-        // If storage fails (likely due to large image), try saving without the image
         try {
           const { image, ...mealWithoutImage } = meal;
           localStorage.setItem(MEAL_KEY, JSON.stringify(mealWithoutImage));
@@ -133,6 +168,16 @@ export function PointsProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const updateUserProfile = (profile: UserProfile) => {
+    setUserProfile(profile);
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  };
+
+  const resetUserProfile = () => {
+    setUserProfile(DEFAULT_PROFILE);
+    localStorage.removeItem(PROFILE_KEY);
+  };
+
   return (
     <GlobalContext.Provider value={{ 
       points, 
@@ -142,7 +187,10 @@ export function PointsProvider({ children }: { children: ReactNode }) {
       setLastMeal, 
       clearLastMeal,
       vouchers,
-      addRedeemedVoucher
+      addRedeemedVoucher,
+      userProfile,
+      updateUserProfile,
+      resetUserProfile
     }}>
       {children}
     </GlobalContext.Provider>

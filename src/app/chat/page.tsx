@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -22,7 +21,10 @@ import {
   History,
   FlaskConical,
   LayoutDashboard,
-  ArrowRight
+  ArrowRight,
+  Info,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { 
@@ -100,7 +102,7 @@ async function compressImage(dataUri: string, maxWidth = 800, quality = 0.7): Pr
 function ChatInterface() {
   const { toast } = useToast();
   const router = useRouter();
-  const { lastMeal, setLastMeal, meals } = usePoints();
+  const { lastMeal, setLastMeal, meals, clearLastMeal } = usePoints();
   const { user, isUserLoading: isAuthLoading } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
@@ -114,6 +116,7 @@ function ChatInterface() {
   const [isAnalyzingGenerated, setIsAnalyzingGenerated] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [showMealContext, setShowMealContext] = useState(true);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -310,7 +313,6 @@ function ChatInterface() {
   };
 
   const handleViewFullReport = (message: any) => {
-    // Check if the meal still exists in the local history
     const meal = meals.find(m => m.id === message.mealId || m.image === message.imageUrl);
     
     if (!meal) {
@@ -322,7 +324,6 @@ function ChatInterface() {
       return;
     }
 
-    // Set the meal as active and navigate
     setLastMeal(meal);
     router.push('/meal-analysis');
   };
@@ -502,6 +503,44 @@ function ChatInterface() {
 
         <ScrollArea className="flex-1 p-6" ref={scrollAreaRef}>
           <div className="max-w-3xl mx-auto space-y-8">
+            {/* Meal Context Overlay */}
+            {lastMeal && (
+              <div className="animate-in slide-in-from-top-4 duration-500">
+                <Card className="border-primary/20 bg-primary/5 rounded-[1.5rem] overflow-hidden">
+                  <div className="p-4 flex items-center justify-between bg-primary/10">
+                    <div className="flex items-center gap-2">
+                      <FlaskConical className="h-4 w-4 text-primary" />
+                      <span className="text-sm font-black text-primary uppercase tracking-wider">Active Meal Context</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-full" onClick={() => setShowMealContext(!showMealContext)}>
+                        {showMealContext ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={clearLastMeal}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  {showMealContext && (
+                    <CardContent className="p-4 flex gap-4">
+                      {lastMeal.image && (
+                        <div className="h-20 w-20 relative rounded-xl overflow-hidden shrink-0 border-2 border-white shadow-sm">
+                          <Image src={lastMeal.image} alt="Context" fill className="object-cover" unoptimized />
+                        </div>
+                      )}
+                      <div className="space-y-1">
+                        <p className="font-bold text-sm text-primary leading-tight">Discussing: {lastMeal.detectedFoods.join(', ')}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-2 italic">"{lastMeal.healthAssessment.short[0]}"</p>
+                        <Button variant="link" className="p-0 h-auto text-[10px] font-bold uppercase tracking-widest gap-1" onClick={() => router.push('/meal-analysis')}>
+                          View Dashboard <ArrowRight className="h-2.5 w-2.5" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  )}
+                </Card>
+              </div>
+            )}
+
             {messages?.map((msg) => (
               <div key={msg.id} className={cn("flex w-full animate-in fade-in slide-in-from-bottom-4 duration-500", msg.sender === 'user' ? "justify-end" : "justify-start")}>
                 <div className={cn(
@@ -634,7 +673,7 @@ function ChatInterface() {
               </div>
               <div className="relative flex-1 group">
                 <Input
-                  placeholder="Chat with your coach or generate inspiration..."
+                  placeholder={lastMeal ? "Ask me about your lunch!" : "Chat with your coach or generate inspiration..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}

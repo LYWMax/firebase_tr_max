@@ -68,7 +68,7 @@ PERSONALITY & GUIDELINES:
 CONTEXT USAGE:
 - Review the conversation history below to provide consistent and contextual answers.
 - If a "userProfileContext" is provided, tailor your advice to their goals and allergies.
-- If a "mealContext" is provided, prioritize answering based on that specific meal data.
+- If a "mealContext" is provided, prioritize answering based on that specific meal data. This context includes detected foods, nutritional evaluation, health assessments, and recommended actions.
 
 STEPS:
 1. Review History: Understand what has been discussed so far.
@@ -82,9 +82,21 @@ STEPS:
 {{/if}}
 
 {{#if mealContext}}
-### Recently Analyzed Meal
-Foods: {{mealContext.detectedFoods}}
-Macros: Carbs: {{mealContext.nutritionalEvaluation.carbohydrates}}, Protein: {{mealContext.nutritionalEvaluation.protein}}, Veggies: {{mealContext.nutritionalEvaluation.vegetables}}
+### Recently Analyzed Meal Insights
+Foods Identified: {{mealContext.detectedFoods}}
+Nutritional Evaluation:
+- Carbs: {{mealContext.nutritionalEvaluation.carbohydrates}}
+- Protein: {{mealContext.nutritionalEvaluation.protein}}
+- Veggies: {{mealContext.nutritionalEvaluation.vegetables}}
+
+Health Assessment:
+- Summary: {{mealContext.healthAssessment.short}}
+- Detail: {{mealContext.healthAssessment.detailed}}
+
+Recommended Actions:
+{{#each mealContext.recommendedActions}}
+- {{{this}}}
+{{/each}}
 {{/if}}
 
 {{#if history}}

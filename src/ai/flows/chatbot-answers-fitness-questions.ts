@@ -2,14 +2,21 @@
 
 /**
  * @fileOverview A chatbot that answers fitness-related questions using a knowledge base, web search, and meal context.
+ * Now includes conversation history for multi-turn dialogue.
  * Personality: Student-focused, practical, friendly, and concise.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const ChatHistoryItemSchema = z.object({
+  role: z.enum(['user', 'model']).describe('The role of the speaker.'),
+  content: z.string().describe('The message content.'),
+});
+
 const ChatbotAnswersFitnessQuestionsInputSchema = z.object({
   question: z.string().describe('The fitness-related question from the user.'),
+  history: z.array(ChatHistoryItemSchema).optional().describe('Previous messages in the conversation for context.'),
   mealContext: z.any().optional().describe('Context about a recently analyzed meal.'),
   userProfileContext: z.string().optional().describe('Personalized user profile information.'),
 });
@@ -56,17 +63,18 @@ const prompt = ai.definePrompt({
 PERSONALITY & GUIDELINES:
 - Be encouraging and practical. Suggest small, actionable steps.
 - Use a tone that resonates with students (busy, budget-conscious, goal-oriented).
-- If height/weight are missing from the profile, do NOT nag the user. Only ask for them if it is absolutely necessary to provide a safe or accurate answer.
-- MEDICAL SAFETY: If a user asks for medical advice, diagnoses, or treatment plans, you MUST provide a clear disclaimer that you are an AI coach, not a doctor, and suggest they consult a healthcare professional.
+- MEDICAL SAFETY: If a user asks for medical advice, provide a clear AI coach disclaimer.
 
 CONTEXT USAGE:
+- Review the conversation history below to provide consistent and contextual answers.
 - If a "userProfileContext" is provided, tailor your advice to their goals and allergies.
 - If a "mealContext" is provided, prioritize answering based on that specific meal data.
 
 STEPS:
-1. Review Context: Check User Profile and Meal data.
-2. Search: Use fitnessKnowledgeBase first, then webSearch if needed.
-3. Formulate: Provide a practical, concise answer with the appropriate safety disclaimers if needed.`,
+1. Review History: Understand what has been discussed so far.
+2. Review Context: Check User Profile and Meal data.
+3. Search: Use tools if specific info is needed.
+4. Formulate: Provide a practical, concise answer.`,
   prompt: `
 {{#if userProfileContext}}
 ### User Profile Context
@@ -77,7 +85,13 @@ STEPS:
 ### Recently Analyzed Meal
 Foods: {{mealContext.detectedFoods}}
 Macros: Carbs: {{mealContext.nutritionalEvaluation.carbohydrates}}, Protein: {{mealContext.nutritionalEvaluation.protein}}, Veggies: {{mealContext.nutritionalEvaluation.vegetables}}
-Health Assessment: {{mealContext.healthAssessment}}
+{{/if}}
+
+{{#if history}}
+### Conversation History
+{{#each history}}
+{{role}}: {{{content}}}
+{{/each}}
 {{/if}}
 
 Question: {{{question}}}`,

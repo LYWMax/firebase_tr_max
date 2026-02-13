@@ -25,7 +25,8 @@ import {
   Menu,
   ChevronLeft,
   ChevronRight,
-  Check
+  Check,
+  FlaskConical
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -212,15 +213,15 @@ function ChatInterface() {
       ));
 
       toast({
-        title: "Added to Meal Plan ✅",
-        description: "Analysis complete. You can now discuss this meal with NutriGuide.",
+        title: "Uploaded to Meal Lab ✅",
+        description: "Analysis complete. This meal is now your active coaching context.",
       });
 
       // Optional: Add an automated assistant follow-up
       const followUp: Message = {
         id: (Date.now() + 2).toString(),
         role: 'assistant',
-        content: `I've analyzed that image! It looks like you've got ${result.detectedFoods.join(', ')}. Would you like to know more about its nutritional balance?`
+        content: `I've analyzed that image in the Meal Lab! It looks like you've got ${result.detectedFoods.join(', ')}. Would you like to know more about its nutritional balance?`
       };
       updateSessionMessages(activeSessionId, [...activeSession!.messages.map(m => 
         m.id === msgId ? { ...m, isAddedToMealPlan: true } : m
@@ -230,7 +231,7 @@ function ChatInterface() {
       console.error(error);
       toast({
         title: "Analysis Failed",
-        description: "Could not process the meal analysis for this image.",
+        description: "Could not process the Meal Lab analysis for this image.",
         variant: "destructive"
       });
     } finally {
@@ -302,7 +303,7 @@ function ChatInterface() {
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `I've generated this inspiration for: "${promptText}". Would you like to upload this to your meal plan for analysis?`,
+        content: `I've generated this inspiration for: "${promptText}". Would you like to upload this to the Meal Lab for nutritional analysis?`,
         type: 'generated',
         imagePreview: result.imageUrl
       };
@@ -513,8 +514,8 @@ function ChatInterface() {
                                 onClick={() => handleAddToMealPlan(msg.id, msg.imagePreview!)}
                                 disabled={isAnalyzingGenerated}
                              >
-                               {isAnalyzingGenerated ? <Loader2 className="h-3 w-3 animate-spin" /> : <Utensils className="h-3 w-3" />}
-                               Analyze & Add to Meal Plan
+                               {isAnalyzingGenerated ? <Loader2 className="h-3 w-3 animate-spin" /> : <FlaskConical className="h-3 w-3" />}
+                               Upload to Meal Lab
                              </Button>
                              <Button 
                                 variant="outline" 
@@ -531,7 +532,7 @@ function ChatInterface() {
                         {msg.isAddedToMealPlan && msg.type === 'generated' && (
                           <div className="mt-2 flex items-center gap-1.5 text-primary text-[10px] font-bold bg-primary/5 px-2 py-1 rounded-md border border-primary/10 w-fit">
                              <Check className="h-3 w-3" />
-                             Context updated
+                             Context updated from Meal Lab
                           </div>
                         )}
 
@@ -566,7 +567,7 @@ function ChatInterface() {
                   <div className="bg-white p-4 rounded-[1.5rem] rounded-tl-none border border-primary/10 flex items-center gap-3 shadow-sm">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
                     <span className="text-sm text-muted-foreground font-medium italic">
-                      {isGenerating ? "Visualizing inspiration..." : isAnalyzingGenerated ? "Analyzing nutritional content..." : "NutriGuide is typing..."}
+                      {isGenerating ? "Visualizing inspiration..." : isAnalyzingGenerated ? "Analyzing in Meal Lab..." : "NutriGuide is typing..."}
                     </span>
                   </div>
               </div>

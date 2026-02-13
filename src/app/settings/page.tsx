@@ -10,8 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { usePoints } from "@/lib/state-store";
 import { useToast } from "@/hooks/use-toast";
-import { Info, Settings, Save, RotateCcw, Target, Activity, Clock, Heart, Ruler, Weight } from "lucide-react";
+import { Info, Settings, Save, RotateCcw, Target, Activity, Clock, Heart, Ruler, Weight, UserCheck, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 const DIETARY_OPTIONS = [
   { id: "no_preference", label: "No preference" },
@@ -58,22 +60,68 @@ export default function SettingsPage() {
     });
   };
 
+  const isCoreComplete = formData.goal && formData.activityLevel;
+  const isStatsComplete = formData.height && formData.weight;
+  
+  let completenessLabel = "Incomplete";
+  let completenessDesc = "Please set your goal and activity level.";
+  let completenessColor = "bg-muted text-muted-foreground";
+  
+  if (isCoreComplete && isStatsComplete) {
+    completenessLabel = "Detailed";
+    completenessDesc = "Perfect! Your AI coach has all the details needed for top-tier personalization.";
+    completenessColor = "bg-green-500/10 text-green-600 border-green-200";
+  } else if (isCoreComplete) {
+    completenessLabel = "Basic";
+    completenessDesc = "Good start! Add height and weight for even more precise advice.";
+    completenessColor = "bg-blue-500/10 text-blue-600 border-blue-200";
+  }
+
   return (
     <div className="max-w-3xl mx-auto py-8 space-y-8 animate-in fade-in duration-700">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-primary/10 rounded-xl">
-          <Settings className="h-6 w-6 text-primary" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-xl">
+            <Settings className="h-6 w-6 text-primary" />
+          </div>
+          <h1 className="text-4xl font-black font-headline text-primary tracking-tight">Settings</h1>
         </div>
-        <h1 className="text-4xl font-black font-headline text-primary tracking-tight">Settings</h1>
+        <Badge className={cn("px-4 py-1.5 font-bold border rounded-xl", completenessColor)}>
+          Profile: {completenessLabel}
+        </Badge>
       </div>
 
-      <Alert className="bg-primary/5 border-primary/20 rounded-2xl">
-        <Info className="h-4 w-4 text-primary" />
-        <AlertTitle className="text-primary font-bold">Disclaimer</AlertTitle>
-        <AlertDescription className="text-muted-foreground text-sm">
-          Used to personalize recommendations. Outputs are estimates and not medical advice.
-        </AlertDescription>
-      </Alert>
+      <div className="grid gap-4">
+        <Alert className="bg-primary/5 border-primary/20 rounded-2xl">
+          <Info className="h-4 w-4 text-primary" />
+          <AlertTitle className="text-primary font-bold">Disclaimer</AlertTitle>
+          <AlertDescription className="text-muted-foreground text-sm">
+            Used to personalize recommendations. Outputs are estimates and not medical advice.
+          </AlertDescription>
+        </Alert>
+
+        <Card className={cn(
+          "border-2 transition-all duration-300 rounded-[2rem]",
+          completenessLabel === 'Detailed' ? "border-green-100 bg-green-50/20" : "border-amber-100 bg-amber-50/20"
+        )}>
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className={cn(
+              "p-3 rounded-2xl",
+              completenessLabel === 'Detailed' ? "bg-green-500/10" : "bg-amber-500/10"
+            )}>
+              {completenessLabel === 'Detailed' ? (
+                <UserCheck className="h-6 w-6 text-green-600" />
+              ) : (
+                <AlertTriangle className="h-6 w-6 text-amber-600" />
+              )}
+            </div>
+            <div>
+              <p className="font-bold text-sm">Profile Completeness: {completenessLabel}</p>
+              <p className="text-xs text-muted-foreground">{completenessDesc}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card className="border-none shadow-xl rounded-[2rem] overflow-hidden bg-white">
         <CardHeader className="bg-secondary/20 pb-6">

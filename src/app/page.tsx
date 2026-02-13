@@ -3,18 +3,41 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase } from "lucide-react";
+import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase, UserCheck, UserPlus, Info } from "lucide-react";
 import Link from "next/link";
 import { usePoints } from "@/lib/state-store.tsx";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export default function Home() {
-  const { points, vouchers } = usePoints();
+  const { points, vouchers, userProfile } = usePoints();
+
+  const isCoreComplete = userProfile.goal && userProfile.activityLevel;
+  const isStatsComplete = userProfile.height && userProfile.weight;
+  
+  let completenessLabel = "Incomplete";
+  let completenessColor = "bg-muted text-muted-foreground";
+  
+  if (isCoreComplete && isStatsComplete) {
+    completenessLabel = "Detailed";
+    completenessColor = "bg-green-500/10 text-green-600 border-green-200";
+  } else if (isCoreComplete) {
+    completenessLabel = "Basic";
+    completenessColor = "bg-blue-500/10 text-blue-600 border-blue-200";
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <header className="bg-primary rounded-3xl p-8 text-primary-foreground relative overflow-hidden shadow-lg">
         <div className="relative z-10 max-w-2xl">
-          <h1 className="text-4xl font-bold font-headline mb-4">Welcome back, Athlete!</h1>
+          <div className="flex items-center gap-3 mb-4">
+             <h1 className="text-4xl font-bold font-headline">Welcome back, Athlete!</h1>
+             <Link href="/settings">
+                <Badge className={cn("px-3 py-1 font-bold border cursor-pointer hover:opacity-80 transition-opacity", completenessColor)}>
+                  Profile: {completenessLabel}
+                </Badge>
+             </Link>
+          </div>
           <p className="text-lg opacity-90 mb-6">
             You've earned <span className="font-bold">{points} points</span> so far. Ready to crush your fitness goals today?
           </p>
@@ -38,6 +61,27 @@ export default function Home() {
           <Zap className="w-48 h-48" />
         </div>
       </header>
+
+      {!isStatsComplete && (
+        <Card className="border-accent/20 bg-accent/5 rounded-2xl">
+          <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-accent/10 rounded-full">
+                <UserPlus className="h-5 w-5 text-accent" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-accent">Personalize your journey</p>
+                <p className="text-xs text-muted-foreground">Add more details in Settings for more personalized recommendations.</p>
+              </div>
+            </div>
+            <Link href="/settings">
+              <Button variant="outline" size="sm" className="rounded-xl border-accent/20 text-accent hover:bg-accent/10">
+                Complete Profile
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="hover:shadow-md transition-shadow">

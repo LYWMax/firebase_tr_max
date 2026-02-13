@@ -327,7 +327,7 @@ export default function MealAnalysisPage() {
                       onClick={() => setAssessmentView('short')}
                     >
                       <AlignLeft className="h-3 w-3" />
-                      Short Summary
+                      Key Points
                     </Button>
                     <Button 
                       size="sm" 
@@ -341,9 +341,17 @@ export default function MealAnalysisPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="min-h-[120px]">
-                  <p className="text-sm leading-relaxed text-foreground/80 animate-in fade-in duration-500">
-                    {assessmentView === 'short' ? result.healthAssessment.short : result.healthAssessment.detailed}
-                  </p>
+                  <div className="text-sm leading-relaxed text-foreground/80 animate-in fade-in duration-500">
+                    {assessmentView === 'short' ? (
+                      <ul className="space-y-2 list-disc pl-4">
+                        {result.healthAssessment.short.map((point, idx) => (
+                          <li key={idx} className="font-medium">{point}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>{result.healthAssessment.detailed}</p>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
@@ -424,7 +432,7 @@ export default function MealAnalysisPage() {
                       className="w-full justify-start text-left h-auto py-5 px-6 border-2 hover:bg-primary/5 hover:border-primary/50 rounded-2xl group transition-all"
                       onClick={() => handleQuizAnswer(idx)}
                     >
-                      <span className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center mr-4 text-xs font-bold group-hover:bg-primary group-hover:text-white">
+                      <span className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center mr-4 text-sm font-bold group-hover:bg-primary group-hover:text-white">
                         {String.fromCharCode(65 + idx)}
                       </span>
                       <span className="font-medium">{option}</span>

@@ -2,7 +2,7 @@
 /**
  * @fileOverview A specialized AI agent for detailed meal analysis and nutritional evaluation.
  * Now includes personalized user profile context to tailor the assessment and educational quiz.
- * Provides two versions of health assessment: short and detailed.
+ * Provides two versions of health assessment: short (bullet points) and detailed.
  *
  * - analyzeMeal - A function that handles the meal analysis process.
  * - AnalyzeMealInput - The input type for the analyzeMeal function.
@@ -30,7 +30,7 @@ const AnalyzeMealOutputSchema = z.object({
     vegetables: z.enum(['Low', 'Moderate', 'High']).describe('Presence of vegetables/fiber.'),
   }),
   healthAssessment: z.object({
-    short: z.string().describe('A single-sentence summary of the meal\'s overall healthiness (max 30 words).'),
+    short: z.array(z.string()).describe('A punchy summary of the meal\'s overall healthiness using 2-3 short bullet points (max 15 words per point).'),
     detailed: z.string().describe('A thorough explanation of the nutritional reasoning and impact (max 150 words).'),
   }).describe('The health assessment in two formats.'),
   recommendedActions: z.array(z.string()).describe('Specific fitness or dietary actions to take after this meal.'),
@@ -73,8 +73,7 @@ SAFETY AND STYLE CONSTRAINTS:
 5. Use student-friendly, practical language.
 
 Be precise in identifying food items. Estimate the macro balance (Carbs, Protein, Vegetables) based on visual portions.
-Provide a clear, helpful health assessment in two formats: a punchy single-sentence summary and a detailed explanation.
-Suggest 2-3 specific "Recommended Actions".
+Provide a clear, helpful health assessment in two formats: a punchy summary using 2-3 bullet points and a detailed explanation.
 
 Finally, generate a personalized "Educational Quiz" with 2-3 questions. The quiz questions MUST be directly related to the findings of this specific meal.
 

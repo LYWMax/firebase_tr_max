@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, Suspense } from 'react';
+import { useState, useRef, useEffect, Suspense, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -160,8 +160,24 @@ function ChatInterface() {
   const { data: messages } = useCollection(messagesQuery);
 
   const currentSession = sessions?.find(s => s.id === activeSessionId);
-  const isMealSession = currentSession?.title.startsWith('Analysis:');
-  const shouldShowMealCard = mounted && lastMeal && isMealSession;
+
+  // Derive the active meal context specifically for THIS session
+  const activeMealContext = useMemo(() => {
+    if (!currentSession || !currentSession.title.startsWith('Analysis:')) return null;
+    
+    // 1. Try to find a meal in history that matches the session title exactly
+    const foundMeal = meals.find(m => `Analysis: ${m.detectedFoods[0]}` === currentSession.title);
+    if (foundMeal) return foundMeal;
+    
+    // 2. Fallback to lastMeal if it matches the current session's identity
+    if (lastMeal && `Analysis: ${lastMeal.detectedFoods[0]}` === currentSession.title) {
+      return lastMeal;
+    }
+    
+    return null;
+  }, [currentSession, meals, lastMeal]);
+
+  const shouldShowMealCard = mounted && activeMealContext;
 
   // Handle automatic new chat creation or selection of existing meal chat
   useEffect(() => {
@@ -190,12 +206,6 @@ function ChatInterface() {
 
   const createNewChat = async (mealToUse: MealContextData | null = null) => {
     if (!firestore || !user) return;
-    
-    // CRITICAL: When manually creating a session (+ New Session), 
-    // we explicitly clear the active meal context to start fresh.
-    if (!mealToUse) {
-      clearLastMeal();
-    }
     
     const sessionId = Date.now().toString();
     const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId);
@@ -421,7 +431,7 @@ function ChatInterface() {
         const result = await chatbotAnswersFitnessQuestions({ 
           question: currentInput,
           history: history,
-          mealContext: isMealSession ? lastMeal : null,
+          mealContext: activeMealContext,
           userProfileContext: profileSummary
         });
         botResponse = result.answer;
@@ -558,21 +568,21 @@ function ChatInterface() {
                       <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-full" onClick={() => setShowMealContext(!showMealContext)}>
                         {showMealContext ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                       </Button>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={clearLastMeal}>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={() => clearLastMeal()}>
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
                   {showMealContext && (
                     <CardContent className="p-4 flex gap-4">
-                      {lastMeal.image && (
+                      {activeMealContext.image && (
                         <div className="h-20 w-20 relative rounded-xl overflow-hidden shrink-0 border-2 border-white shadow-sm">
-                          <Image src={lastMeal.image} alt="Context" fill className="object-cover" unoptimized />
+                          <Image src={activeMealContext.image} alt="Context" fill className="object-cover" unoptimized />
                         </div>
                       )}
                       <div className="space-y-1">
-                        <p className="font-bold text-sm text-primary leading-tight">Discussing: {lastMeal.detectedFoods.join(', ')}</p>
-                        <p className="text-xs text-muted-foreground line-clamp-2 italic">"{lastMeal.healthAssessment.short[0]}"</p>
+                        <p className="font-bold text-sm text-primary leading-tight">Discussing: {activeMealContext.detectedFoods.join(', ')}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-2 italic">"{activeMealContext.healthAssessment.short[0]}"</p>
                         <Button variant="link" className="p-0 h-auto text-[10px] font-bold uppercase tracking-widest gap-1" onClick={() => router.push('/meal-analysis')}>
                           View Dashboard <ArrowRight className="h-2.5 w-2.5" />
                         </Button>
@@ -715,7 +725,7 @@ function ChatInterface() {
               </div>
               <div className="relative flex-1 group">
                 <Input
-                  placeholder={shouldShowMealCard ? `Ask me about the ${lastMeal?.detectedFoods[0]}!` : "Chat with your coach or generate inspiration..."}
+                  placeholder={shouldShowMealCard ? `Ask me about the ${activeMealContext?.detectedFoods[0]}!` : "Chat with your coach or generate inspiration..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}

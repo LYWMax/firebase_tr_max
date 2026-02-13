@@ -1,15 +1,17 @@
+
 "use client";
 
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingBag, Star, Ticket, Search, Dumbbell } from "lucide-react";
+import { ShoppingBag, Star, Ticket, Search, Dumbbell, Briefcase } from "lucide-react";
 import { usePoints } from "@/lib/state-store";
 import { useToast } from "@/hooks/use-toast";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Image from "next/image";
 import { Input } from '@/components/ui/input';
+import Link from 'next/link';
 
 type Voucher = {
   id: string;
@@ -76,16 +78,17 @@ const VOUCHERS: Voucher[] = [
 ];
 
 export default function ShopPage() {
-  const { points, spendPoints } = usePoints();
+  const { points, spendPoints, addRedeemedVoucher } = usePoints();
   const { toast } = useToast();
   const [filter, setFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleRedeem = (voucher: Voucher) => {
     if (spendPoints(voucher.cost)) {
+      addRedeemedVoucher(voucher);
       toast({
         title: "Voucher Redeemed!",
-        description: `You've successfully claimed: ${voucher.name}. Check your email for instructions.`,
+        description: `Successfully claimed: ${voucher.name}. It is now in your backpack.`,
       });
     } else {
       toast({
@@ -113,12 +116,20 @@ export default function ShopPage() {
           <h1 className="text-3xl font-bold font-headline mb-2 text-primary">NutriGuide Shop</h1>
           <p className="text-muted-foreground">Exchange your points for exclusive fitness rewards.</p>
         </div>
-        <div className="bg-primary/10 border border-primary/20 px-6 py-3 rounded-2xl flex items-center gap-3 shadow-sm">
-           <Star className="h-6 w-6 text-primary fill-primary" />
-           <div>
-              <p className="text-[10px] uppercase tracking-wider font-bold text-primary/70">Your Balance</p>
-              <p className="text-2xl font-black text-primary leading-tight">{points} pts</p>
-           </div>
+        <div className="flex gap-4">
+          <Link href="/backpack">
+            <Button variant="outline" className="h-12 rounded-2xl border-primary/20 gap-2">
+              <Briefcase className="h-5 w-5 text-primary" />
+              My Backpack
+            </Button>
+          </Link>
+          <div className="bg-primary/10 border border-primary/20 px-6 py-3 rounded-2xl flex items-center gap-3 shadow-sm">
+             <Star className="h-6 w-6 text-primary fill-primary" />
+             <div>
+                <p className="text-[10px] uppercase tracking-wider font-bold text-primary/70">Your Balance</p>
+                <p className="text-2xl font-black text-primary leading-tight">{points} pts</p>
+             </div>
+          </div>
         </div>
       </div>
 
@@ -210,25 +221,6 @@ export default function ShopPage() {
           </Button>
         </div>
       )}
-
-      <section className="bg-primary/5 rounded-3xl p-8 border border-primary/10 flex flex-col md:flex-row items-center justify-between gap-8 mt-12">
-        <div className="max-w-md text-center md:text-left">
-          <h3 className="text-2xl font-bold font-headline mb-3 text-primary">NutriGuide Rewards</h3>
-          <p className="text-foreground/80 leading-relaxed">
-            We're partnering with more local gyms and supplement brands to bring you even bigger rewards. Keep crushing those quizzes!
-          </p>
-        </div>
-        <div className="flex -space-x-4">
-          {[1, 2, 3, 4].map(i => (
-            <div key={i} className="w-16 h-16 rounded-full border-4 border-white bg-secondary flex items-center justify-center overflow-hidden shadow-sm">
-               <Image src={`https://picsum.photos/seed/buddy${i}/100/100`} alt="partner" width={100} height={100} />
-            </div>
-          ))}
-          <div className="w-16 h-16 rounded-full border-4 border-white bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-sm">
-            +10
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

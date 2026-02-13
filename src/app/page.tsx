@@ -1,13 +1,14 @@
+
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils } from "lucide-react";
+import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase } from "lucide-react";
 import Link from "next/link";
 import { usePoints } from "@/lib/state-store.tsx";
 
 export default function Home() {
-  const { points } = usePoints();
+  const { points, vouchers } = usePoints();
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -24,10 +25,10 @@ export default function Home() {
                 <MessageSquare className="ml-2 h-5 w-5" />
               </Button>
             </Link>
-            <Link href="/quizzes">
+            <Link href="/backpack">
               <Button size="lg" variant="outline" className="bg-transparent border-white text-white hover:bg-white hover:text-primary transition-all">
-                Take a Quiz
-                <Trophy className="ml-2 h-5 w-5" />
+                My Backpack ({vouchers.length})
+                <Briefcase className="ml-2 h-5 w-5" />
               </Button>
             </Link>
           </div>
@@ -76,15 +77,15 @@ export default function Home() {
         <Card className="hover:shadow-md transition-shadow">
           <CardHeader>
             <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mb-2">
-              <ShoppingBag className="text-foreground h-6 w-6" />
+              <Briefcase className="text-foreground h-6 w-6" />
             </div>
-            <CardTitle>The Shop</CardTitle>
-            <CardDescription>Redeem your hard-earned points for exclusive vouchers.</CardDescription>
+            <CardTitle>My Backpack</CardTitle>
+            <CardDescription>View and claim your active fitness vouchers and rewards.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/shop">
+            <Link href="/backpack">
               <Button variant="ghost" className="p-0 text-foreground hover:bg-transparent">
-                Go to Shop <ChevronRight className="ml-1 h-4 w-4" />
+                View Vouchers <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </Link>
           </CardContent>
@@ -108,15 +109,15 @@ export default function Home() {
           </Link>
           <Link href="/shop" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
             <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
-              <Zap className="h-6 w-6 text-primary" />
+              <ShoppingBag className="h-6 w-6 text-primary" />
             </div>
-            <span className="text-sm font-medium">New Deals</span>
+            <span className="text-sm font-medium">Shop Rewards</span>
           </Link>
-          <Link href="/quizzes" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
+          <Link href="/backpack" className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-secondary transition-colors text-center group">
             <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10">
-              <Trophy className="h-6 w-6 text-primary" />
+              <Briefcase className="h-6 w-6 text-primary" />
             </div>
-            <span className="text-sm font-medium">Earn Points</span>
+            <span className="text-sm font-medium">My Backpack</span>
           </Link>
         </div>
       </section>

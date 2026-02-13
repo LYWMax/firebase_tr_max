@@ -1,8 +1,9 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils } from 'lucide-react';
+import { MessageSquare, Trophy, ShoppingBag, Home, Dumbbell, Utensils, Briefcase } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePoints } from '@/lib/state-store.tsx';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +14,7 @@ const navItems = [
   { label: 'Meal Lab', href: '/meal-analysis', icon: Utensils },
   { label: 'Quizzes', href: '/quizzes', icon: Trophy },
   { label: 'Shop', href: '/shop', icon: ShoppingBag },
+  { label: 'Backpack', href: '/backpack', icon: Briefcase },
 ];
 
 export function Navbar() {

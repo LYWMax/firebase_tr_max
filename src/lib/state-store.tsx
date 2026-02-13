@@ -6,8 +6,20 @@ import { type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 
 const STORAGE_KEY = 'nutriguide_points';
 const MEAL_KEY = 'nutriguide_last_meal';
+const VOUCHERS_KEY = 'nutriguide_redeemed_vouchers';
 
 export type MealContextData = AnalyzeMealOutput & { image: string; timestamp: number };
+
+export type RedeemedVoucher = {
+  id: string;
+  voucherId: string;
+  name: string;
+  description: string;
+  category: string;
+  image: string;
+  redeemedAt: number;
+  code: string;
+};
 
 type GlobalContextType = {
   points: number;
@@ -16,6 +28,8 @@ type GlobalContextType = {
   lastMeal: MealContextData | null;
   setLastMeal: (meal: MealContextData | null) => void;
   clearLastMeal: () => void;
+  vouchers: RedeemedVoucher[];
+  addRedeemedVoucher: (voucher: any) => void;
 };
 
 const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
@@ -23,6 +37,7 @@ const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
 export function PointsProvider({ children }: { children: ReactNode }) {
   const [points, setPoints] = useState<number>(0);
   const [lastMeal, setLastMealState] = useState<MealContextData | null>(null);
+  const [vouchers, setVouchers] = useState<RedeemedVoucher[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
@@ -37,6 +52,15 @@ export function PointsProvider({ children }: { children: ReactNode }) {
         setLastMealState(JSON.parse(savedMeal));
       } catch (e) {
         console.error("Failed to parse saved meal", e);
+      }
+    }
+
+    const savedVouchers = localStorage.getItem(VOUCHERS_KEY);
+    if (savedVouchers) {
+      try {
+        setVouchers(JSON.parse(savedVouchers));
+      } catch (e) {
+        console.error("Failed to parse saved vouchers", e);
       }
     }
     
@@ -76,6 +100,25 @@ export function PointsProvider({ children }: { children: ReactNode }) {
 
   const clearLastMeal = () => setLastMeal(null);
 
+  const addRedeemedVoucher = (voucher: any) => {
+    const newVoucher: RedeemedVoucher = {
+      id: Math.random().toString(36).substring(7),
+      voucherId: voucher.id,
+      name: voucher.name,
+      description: voucher.description,
+      category: voucher.category,
+      image: voucher.image,
+      redeemedAt: Date.now(),
+      code: `NG-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+    };
+    
+    setVouchers(prev => {
+      const newVal = [newVoucher, ...prev];
+      localStorage.setItem(VOUCHERS_KEY, JSON.stringify(newVal));
+      return newVal;
+    });
+  };
+
   return (
     <GlobalContext.Provider value={{ 
       points, 
@@ -83,7 +126,9 @@ export function PointsProvider({ children }: { children: ReactNode }) {
       spendPoints, 
       lastMeal, 
       setLastMeal, 
-      clearLastMeal 
+      clearLastMeal,
+      vouchers,
+      addRedeemedVoucher
     }}>
       {children}
     </GlobalContext.Provider>

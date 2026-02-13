@@ -188,6 +188,12 @@ function ChatInterface() {
   const createNewChat = async (mealToUse: MealContextData | null = null) => {
     if (!firestore || !user) return;
     
+    // CRITICAL: When manually creating a session (+ New Session), 
+    // we explicitly clear the active meal context to start fresh.
+    if (!mealToUse) {
+      clearLastMeal();
+    }
+    
     const sessionId = Date.now().toString();
     const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId);
     
@@ -400,6 +406,10 @@ function ChatInterface() {
       content: m.messageText
     })).slice(-10) || [];
 
+    // Only include the meal context if the current session is an analysis session
+    const currentSession = sessions?.find(s => s.id === activeSessionId);
+    const isMealSession = currentSession?.title.startsWith('Analysis:');
+
     try {
       let botResponse = "";
       if (currentImage) {
@@ -412,7 +422,7 @@ function ChatInterface() {
         const result = await chatbotAnswersFitnessQuestions({ 
           question: currentInput,
           history: history,
-          mealContext: lastMeal,
+          mealContext: isMealSession ? lastMeal : null,
           userProfileContext: profileSummary
         });
         botResponse = result.answer;
@@ -426,11 +436,14 @@ function ChatInterface() {
     }
   };
 
+  // Helper to determine if we should show the meal context card
+  const currentSession = sessions?.find(s => s.id === activeSessionId);
+  const shouldShowMealCard = mounted && lastMeal && currentSession?.title.startsWith('Analysis:');
+
   return (
     <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden rounded-[2.5rem] border bg-white/40 backdrop-blur-xl shadow-2xl">
       <Sidebar className="border-r border-primary/10 bg-white/20 hidden md:flex" collapsible="none">
         <SidebarHeader className="p-6 border-b border-primary/5">
-          {/* Manual creation now explicitly passes null to ensure an empty chat */}
           <Button onClick={() => createNewChat(null)} className="w-full h-12 rounded-2xl gap-2 font-black shadow-xl shadow-primary/20">
             <Plus className="h-5 w-5" /> New Session
           </Button>
@@ -510,7 +523,7 @@ function ChatInterface() {
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                    <Badge variant="outline" className="text-[10px] uppercase font-bold text-green-600 bg-green-50 border-green-100">Live AI</Badge>
-                   {mounted && lastMeal && <Badge variant="outline" className="text-[10px] uppercase font-bold text-primary bg-primary/5 border-primary/10">Meal Context Loaded</Badge>}
+                   {shouldShowMealCard && <Badge variant="outline" className="text-[10px] uppercase font-bold text-primary bg-primary/5 border-primary/10">Meal Context Active</Badge>}
                 </div>
              </div>
           </div>
@@ -538,7 +551,7 @@ function ChatInterface() {
 
         <ScrollArea className="flex-1 p-6" ref={scrollAreaRef}>
           <div className="max-w-3xl mx-auto space-y-8">
-            {mounted && lastMeal && (
+            {shouldShowMealCard && (
               <div className="animate-in slide-in-from-top-4 duration-500">
                 <Card className="border-primary/20 bg-primary/5 rounded-[1.5rem] overflow-hidden">
                   <div className="p-4 flex items-center justify-between bg-primary/10">
@@ -707,7 +720,7 @@ function ChatInterface() {
               </div>
               <div className="relative flex-1 group">
                 <Input
-                  placeholder={mounted && lastMeal ? "Ask me about your lunch!" : "Chat with your coach or generate inspiration..."}
+                  placeholder={shouldShowMealCard ? `Ask me about the ${lastMeal?.detectedFoods[0]}!` : "Chat with your coach or generate inspiration..."}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}

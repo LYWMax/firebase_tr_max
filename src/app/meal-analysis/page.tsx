@@ -435,7 +435,7 @@ export default function MealAnalysisPage() {
                       <span className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center mr-4 text-sm font-bold group-hover:bg-primary group-hover:text-white">
                         {String.fromCharCode(65 + idx)}
                       </span>
-                      <span className="font-medium">{option}</span>
+                      <span className="font-medium">{option.replace(/^[A-Z][).]\s+/i, '')}</span>
                     </Button>
                   ))}
                 </CardContent>

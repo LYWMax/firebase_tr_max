@@ -171,7 +171,8 @@ function ChatInterface() {
         setActiveSessionId(existingSession.id);
         router.replace('/chat');
       } else {
-        createNewChat().then(() => {
+        // Specifically pass lastMeal context for auto-creation from Meal Lab
+        createNewChat(lastMeal).then(() => {
           router.replace('/chat');
         });
       }
@@ -184,21 +185,21 @@ function ChatInterface() {
     }
   }, [sessions, activeSessionId, isNewSessionRequested]);
 
-  const createNewChat = async () => {
+  const createNewChat = async (mealToUse: MealContextData | null = null) => {
     if (!firestore || !user) return;
     
     const sessionId = Date.now().toString();
     const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', sessionId);
     
     const profile = getUserProfile();
-    const greeting = lastMeal 
-      ? `Hi! I've loaded your analysis for the ${lastMeal.detectedFoods.join(', ')}. How can I help you optimize this meal for your ${profile.goal.replace('_', ' ')} goals?`
+    const greeting = mealToUse 
+      ? `Hi! I've loaded your analysis for the ${mealToUse.detectedFoods.join(', ')}. How can I help you optimize this meal for your ${profile.goal.replace('_', ' ')} goals?`
       : "Hi! I'm your NutriGuide coach. How can I help you today? You can ask me about workouts, nutrition, or upload a photo!";
 
     const sessionData = {
       id: sessionId,
       userId: user.uid,
-      title: lastMeal ? `Analysis: ${lastMeal.detectedFoods[0]}` : 'New Coaching Session',
+      title: mealToUse ? `Analysis: ${mealToUse.detectedFoods[0]}` : 'New Coaching Session',
       startTime: new Date().toISOString(),
     };
 
@@ -429,7 +430,8 @@ function ChatInterface() {
     <div className="flex h-[calc(100vh-8rem)] w-full overflow-hidden rounded-[2.5rem] border bg-white/40 backdrop-blur-xl shadow-2xl">
       <Sidebar className="border-r border-primary/10 bg-white/20 hidden md:flex" collapsible="none">
         <SidebarHeader className="p-6 border-b border-primary/5">
-          <Button onClick={createNewChat} className="w-full h-12 rounded-2xl gap-2 font-black shadow-xl shadow-primary/20">
+          {/* Manual creation now explicitly passes null to ensure an empty chat */}
+          <Button onClick={() => createNewChat(null)} className="w-full h-12 rounded-2xl gap-2 font-black shadow-xl shadow-primary/20">
             <Plus className="h-5 w-5" /> New Session
           </Button>
         </SidebarHeader>

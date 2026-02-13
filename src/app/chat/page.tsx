@@ -105,7 +105,11 @@ function ChatInterface() {
   // Save to LocalStorage
   useEffect(() => {
     if (sessions.length > 0) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      } catch (e) {
+        console.error("Failed to save chat history to localStorage", e);
+      }
     }
   }, [sessions]);
 
@@ -382,8 +386,12 @@ function ChatInterface() {
         {lastMeal && (
           <div className="bg-primary/5 px-4 py-2 border-b border-primary/10 flex items-center justify-between animate-in slide-in-from-top duration-300">
             <div className="flex items-center gap-3 overflow-hidden">
-              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border-2 border-white shadow-sm">
-                <img src={lastMeal.image} alt="Context meal" className="w-full h-full object-cover" />
+              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border-2 border-white shadow-sm bg-muted flex items-center justify-center">
+                {lastMeal.image ? (
+                  <img src={lastMeal.image} alt="Context meal" className="w-full h-full object-cover" />
+                ) : (
+                  <Utensils className="h-4 w-4 text-muted-foreground" />
+                )}
               </div>
               <div className="text-xs truncate">
                 <p className="font-bold text-primary">Discussing analyzed meal</p>

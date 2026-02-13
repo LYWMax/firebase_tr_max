@@ -8,7 +8,7 @@ const STORAGE_KEY = 'nutriguide_points';
 const MEAL_KEY = 'nutriguide_last_meal';
 const VOUCHERS_KEY = 'nutriguide_redeemed_vouchers';
 
-export type MealContextData = AnalyzeMealOutput & { image: string; timestamp: number };
+export type MealContextData = AnalyzeMealOutput & { image?: string; timestamp: number };
 
 export type RedeemedVoucher = {
   id: string;
@@ -92,7 +92,17 @@ export function PointsProvider({ children }: { children: ReactNode }) {
   const setLastMeal = (meal: MealContextData | null) => {
     setLastMealState(meal);
     if (meal) {
-      localStorage.setItem(MEAL_KEY, JSON.stringify(meal));
+      try {
+        localStorage.setItem(MEAL_KEY, JSON.stringify(meal));
+      } catch (e) {
+        // If storage fails (likely due to large image), try saving without the image
+        try {
+          const { image, ...mealWithoutImage } = meal;
+          localStorage.setItem(MEAL_KEY, JSON.stringify(mealWithoutImage));
+        } catch (innerError) {
+          console.error("Failed to save even reduced meal data to localStorage", innerError);
+        }
+      }
     } else {
       localStorage.removeItem(MEAL_KEY);
     }
@@ -114,7 +124,11 @@ export function PointsProvider({ children }: { children: ReactNode }) {
     
     setVouchers(prev => {
       const newVal = [newVoucher, ...prev];
-      localStorage.setItem(VOUCHERS_KEY, JSON.stringify(newVal));
+      try {
+        localStorage.setItem(VOUCHERS_KEY, JSON.stringify(newVal));
+      } catch (e) {
+        console.error("Failed to save vouchers to localStorage", e);
+      }
       return newVal;
     });
   };

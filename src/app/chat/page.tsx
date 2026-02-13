@@ -24,7 +24,8 @@ import {
   History,
   Menu,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Check
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -43,6 +44,7 @@ import { chatbotAnswersFitnessQuestions } from "@/ai/flows/chatbot-answers-fitne
 import { analyzeImage } from "@/ai/flows/chatbot-analyzes-uploaded-images";
 import { generateImage } from "@/ai/flows/generate-image";
 import { textToSpeech } from "@/ai/flows/text-to-speech";
+import { analyzeMeal } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { usePoints } from "@/lib/state-store.tsx";
@@ -56,6 +58,7 @@ type Message = {
   imagePreview?: string;
   audioUrl?: string;
   isAudioLoading?: boolean;
+  isAddedToMealPlan?: boolean;
 };
 
 type ChatSession = {
@@ -69,7 +72,7 @@ const STORAGE_KEY = 'nutriguide_chat_history';
 
 function ChatInterface() {
   const { toast } = useToast();
-  const { lastMeal, clearLastMeal } = usePoints();
+  const { lastMeal, clearLastMeal, setLastMeal } = usePoints();
   const { toggleSidebar, state } = useSidebar();
   
   const [sessions, setSessions] = useState<ChatSession[]>([]);
@@ -77,6 +80,7 @@ function ChatInterface() {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isAnalyzingGenerated, setIsAnalyzingGenerated] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -156,7 +160,7 @@ function ChatInterface() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [activeSession?.messages, isTyping, isGenerating]);
+  }, [activeSession?.messages, isTyping, isGenerating, isAnalyzingGenerated]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -172,7 +176,6 @@ function ChatInterface() {
   const updateSessionMessages = (sessionId: string, newMessages: Message[]) => {
     setSessions(prev => prev.map(s => {
       if (s.id === sessionId) {
-        // Auto-title if it's the first user message
         let newTitle = s.title;
         const firstUserMsg = newMessages.find(m => m.role === 'user');
         if (s.title === 'New Coaching Session' && firstUserMsg) {
@@ -182,6 +185,57 @@ function ChatInterface() {
       }
       return s;
     }));
+  };
+
+  const handleAddToMealPlan = async (msgId: string, imageUrl: string) => {
+    if (!activeSessionId) return;
+    
+    setIsAnalyzingGenerated(true);
+    const profile = getUserProfile();
+    const profileSummary = formatUserProfileForAI(profile);
+
+    try {
+      const result = await analyzeMeal({ 
+        photoDataUri: imageUrl,
+        userProfileContext: profileSummary
+      });
+      
+      setLastMeal({
+        ...result,
+        image: imageUrl,
+        timestamp: Date.now()
+      });
+
+      // Update message state locally
+      updateSessionMessages(activeSessionId, activeSession!.messages.map(m => 
+        m.id === msgId ? { ...m, isAddedToMealPlan: true } : m
+      ));
+
+      toast({
+        title: "Added to Meal Plan ✅",
+        description: "Analysis complete. You can now discuss this meal with NutriGuide.",
+      });
+
+      // Optional: Add an automated assistant follow-up
+      const followUp: Message = {
+        id: (Date.now() + 2).toString(),
+        role: 'assistant',
+        content: `I've analyzed that image! It looks like you've got ${result.detectedFoods.join(', ')}. Would you like to know more about its nutritional balance?`
+      };
+      updateSessionMessages(activeSessionId, [...activeSession!.messages.map(m => 
+        m.id === msgId ? { ...m, isAddedToMealPlan: true } : m
+      ), followUp]);
+
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        title: "Analysis Failed",
+        description: "Could not process the meal analysis for this image.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAnalyzingGenerated(false);
+    }
   };
 
   const handlePlayAudio = async (msg: Message) => {
@@ -245,13 +299,15 @@ function ChatInterface() {
     try {
       const result = await generateImage({ prompt: promptText });
       
-      updateSessionMessages(activeSessionId, [...newMessages, {
+      const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `Here is the inspiration I generated for: "${promptText}"`,
+        content: `I've generated this inspiration for: "${promptText}". Would you like to upload this to your meal plan for analysis?`,
         type: 'generated',
         imagePreview: result.imageUrl
-      }]);
+      };
+      
+      updateSessionMessages(activeSessionId, [...newMessages, assistantMsg]);
     } catch (error: any) {
       console.error(error);
       updateSessionMessages(activeSessionId, [...newMessages, {
@@ -285,7 +341,6 @@ function ChatInterface() {
     setSelectedImage(null);
     setIsTyping(true);
 
-    // Get user profile context
     const profile = getUserProfile();
     const profileSummary = formatUserProfileForAI(profile);
 
@@ -450,6 +505,36 @@ function ChatInterface() {
                         {msg.type === 'error' && <AlertCircle className="h-4 w-4 mt-1 shrink-0" />}
                         <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                         
+                        {msg.type === 'generated' && !msg.isAddedToMealPlan && (
+                           <div className="mt-4 flex flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 duration-500">
+                             <Button 
+                                size="sm" 
+                                className="h-8 rounded-lg bg-primary text-[10px] font-bold gap-1.5 shadow-md shadow-primary/20"
+                                onClick={() => handleAddToMealPlan(msg.id, msg.imagePreview!)}
+                                disabled={isAnalyzingGenerated}
+                             >
+                               {isAnalyzingGenerated ? <Loader2 className="h-3 w-3 animate-spin" /> : <Utensils className="h-3 w-3" />}
+                               Analyze & Add to Meal Plan
+                             </Button>
+                             <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="h-8 rounded-lg text-[10px] font-bold border-primary/20"
+                                onClick={() => updateSessionMessages(activeSessionId!, activeSession!.messages.map(m => m.id === msg.id ? {...m, isAddedToMealPlan: true} : m))}
+                                disabled={isAnalyzingGenerated}
+                             >
+                               No thanks
+                             </Button>
+                           </div>
+                        )}
+
+                        {msg.isAddedToMealPlan && msg.type === 'generated' && (
+                          <div className="mt-2 flex items-center gap-1.5 text-primary text-[10px] font-bold bg-primary/5 px-2 py-1 rounded-md border border-primary/10 w-fit">
+                             <Check className="h-3 w-3" />
+                             Context updated
+                          </div>
+                        )}
+
                         {msg.role === 'assistant' && msg.type !== 'error' && (
                           <div className="absolute -right-12 top-0 opacity-0 group-hover/msg:opacity-100 transition-opacity">
                             <Button
@@ -473,7 +558,7 @@ function ChatInterface() {
                 </div>
               </div>
             ))}
-            {(isTyping || isGenerating) && (
+            {(isTyping || isGenerating || isAnalyzingGenerated) && (
               <div className="flex gap-3 justify-start items-center">
                  <div className="w-10 h-10 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
                     <Bot className="h-5 w-5" />
@@ -481,7 +566,7 @@ function ChatInterface() {
                   <div className="bg-white p-4 rounded-[1.5rem] rounded-tl-none border border-primary/10 flex items-center gap-3 shadow-sm">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
                     <span className="text-sm text-muted-foreground font-medium italic">
-                      {isGenerating ? "Visualizing inspiration..." : "NutriGuide is typing..."}
+                      {isGenerating ? "Visualizing inspiration..." : isAnalyzingGenerated ? "Analyzing nutritional content..." : "NutriGuide is typing..."}
                     </span>
                   </div>
               </div>
@@ -525,7 +610,7 @@ function ChatInterface() {
                   size="icon" 
                   className="h-12 w-12 border-accent/20 hover:bg-accent/5 hover:border-accent/40 rounded-2xl transition-all"
                   onClick={handleGenerateImage}
-                  disabled={isGenerating || isTyping}
+                  disabled={isGenerating || isTyping || isAnalyzingGenerated}
                   title="Generate Inspiration Image"
                 >
                   <Sparkles className="h-6 w-6 text-accent" />
@@ -541,7 +626,7 @@ function ChatInterface() {
                 />
                 <Button 
                   onClick={handleSend} 
-                  disabled={isTyping || isGenerating || (!input.trim() && !selectedImage)} 
+                  disabled={isTyping || isGenerating || isAnalyzingGenerated || (!input.trim() && !selectedImage)} 
                   className="absolute right-1.5 top-1.5 h-9 w-9 p-0 rounded-xl shadow-md"
                 >
                   <Send className="h-4 w-4" />

@@ -2,6 +2,7 @@
 /**
  * @fileOverview A specialized AI agent for detailed meal analysis and nutritional evaluation.
  * Now includes personalized user profile context to tailor the assessment and educational quiz.
+ * Provides two versions of health assessment: short and detailed.
  *
  * - analyzeMeal - A function that handles the meal analysis process.
  * - AnalyzeMealInput - The input type for the analyzeMeal function.
@@ -28,7 +29,10 @@ const AnalyzeMealOutputSchema = z.object({
     protein: z.enum(['Low', 'Moderate', 'High']).describe('Estimate of protein content.'),
     vegetables: z.enum(['Low', 'Moderate', 'High']).describe('Presence of vegetables/fiber.'),
   }),
-  healthAssessment: z.string().describe('A paragraph explaining the overall healthiness of the meal.'),
+  healthAssessment: z.object({
+    short: z.string().describe('A single-sentence summary of the meal\'s overall healthiness (max 30 words).'),
+    detailed: z.string().describe('A thorough explanation of the nutritional reasoning and impact (max 150 words).'),
+  }).describe('The health assessment in two formats.'),
   recommendedActions: z.array(z.string()).describe('Specific fitness or dietary actions to take after this meal.'),
   educationalQuiz: z.object({
     title: z.string().describe('A title for the personalized quiz.'),
@@ -66,9 +70,11 @@ SAFETY AND STYLE CONSTRAINTS:
 2. Give estimates, not guaranteed numbers.
 3. If profile data is missing, ask ONE short clarifying question at the end of your assessment OR provide general advice.
 4. If the user has allergies listed in the context, strictly avoid recommending those foods.
+5. Use student-friendly, practical language.
 
 Be precise in identifying food items. Estimate the macro balance (Carbs, Protein, Vegetables) based on visual portions.
-Provide a clear, helpful health assessment and suggest 2-3 specific "Recommended Actions".
+Provide a clear, helpful health assessment in two formats: a punchy single-sentence summary and a detailed explanation.
+Suggest 2-3 specific "Recommended Actions".
 
 Finally, generate a personalized "Educational Quiz" with 2-3 questions. The quiz questions MUST be directly related to the findings of this specific meal.
 

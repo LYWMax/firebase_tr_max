@@ -19,7 +19,11 @@ import {
   Trophy,
   BrainCircuit,
   MessageSquareShare,
-  Info
+  Info,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  AlignLeft
 } from "lucide-react";
 import { analyzeMeal, type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
@@ -51,6 +55,7 @@ export default function MealAnalysisPage() {
   const [currentQuizStep, setCurrentQuizStep] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<number[]>([]);
   const [quizFinished, setQuizFinished] = useState(false);
+  const [assessmentView, setAssessmentView] = useState<'short' | 'detailed'>('short');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -84,7 +89,6 @@ export default function MealAnalysisPage() {
     setIsAnalyzing(true);
     setActiveStep(1);
 
-    // Get personalized profile context
     const profile = getUserProfile();
     const profileSummary = formatUserProfileForAI(profile);
 
@@ -94,7 +98,6 @@ export default function MealAnalysisPage() {
         userProfileContext: profileSummary
       });
       setResult(data);
-      // Save to global context
       setLastMeal({
         ...data,
         image,
@@ -144,6 +147,7 @@ export default function MealAnalysisPage() {
     setQuizFinished(false);
     setCurrentQuizStep(0);
     setQuizAnswers([]);
+    setAssessmentView('short');
   };
 
   return (
@@ -310,15 +314,35 @@ export default function MealAnalysisPage() {
 
            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card className="border-none shadow-xl rounded-[2rem] bg-gradient-to-br from-white to-primary/5">
-                <CardHeader>
+                <CardHeader className="flex flex-col gap-4">
                   <CardTitle className="flex items-center gap-2">
                     <HeartPulse className="h-5 w-5 text-red-500" />
                     Health Assessment
                   </CardTitle>
+                  <div className="flex gap-2">
+                    <Button 
+                      size="sm" 
+                      variant={assessmentView === 'short' ? 'default' : 'outline'}
+                      className="rounded-full px-4 h-8 text-xs font-bold gap-1.5"
+                      onClick={() => setAssessmentView('short')}
+                    >
+                      <AlignLeft className="h-3 w-3" />
+                      Short Summary
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant={assessmentView === 'detailed' ? 'default' : 'outline'}
+                      className="rounded-full px-4 h-8 text-xs font-bold gap-1.5"
+                      onClick={() => setAssessmentView('detailed')}
+                    >
+                      <FileText className="h-3 w-3" />
+                      Detailed Summary
+                    </Button>
+                  </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-sm leading-relaxed text-foreground/80">
-                    {result.healthAssessment}
+                <CardContent className="min-h-[120px]">
+                  <p className="text-sm leading-relaxed text-foreground/80 animate-in fade-in duration-500">
+                    {assessmentView === 'short' ? result.healthAssessment.short : result.healthAssessment.detailed}
                   </p>
                 </CardContent>
               </Card>

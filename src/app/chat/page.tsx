@@ -60,7 +60,7 @@ import { generateImage } from "@/ai/flows/generate-image";
 import { analyzeMeal } from "@/ai/flows/analyze-meal-flow";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { usePoints } from "@/lib/state-store.tsx";
+import { usePoints, type MealContextData } from "@/lib/state-store.tsx";
 import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
 import Image from 'next/image';
 
@@ -100,7 +100,7 @@ async function compressImage(dataUri: string, maxWidth = 800, quality = 0.7): Pr
 function ChatInterface() {
   const { toast } = useToast();
   const router = useRouter();
-  const { lastMeal, setLastMeal } = usePoints();
+  const { lastMeal, setLastMeal, meals } = usePoints();
   const { user, isUserLoading: isAuthLoading } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
@@ -239,7 +239,7 @@ function ChatInterface() {
     if (role === 'user' && sessions?.find(s => s.id === activeSessionId)?.title === 'New Coaching Session') {
       const sessionRef = doc(firestore, 'users', user.uid, 'chatSessions', activeSessionId);
       const title = text.slice(0, 30) + (text.length > 30 ? '...' : '');
-      setDoc(sessionRef, { title }, { merge: true });
+      updateDoc(sessionRef, { title });
     }
     return messageId;
   };
@@ -257,7 +257,7 @@ function ChatInterface() {
         userProfileContext: profileSummary
       });
       
-      const mealData = {
+      const mealData: MealContextData = {
         ...result,
         id: Math.random().toString(36).substring(7),
         image: imageUrl,
@@ -266,10 +266,11 @@ function ChatInterface() {
       
       setLastMeal(mealData);
 
-      // Update the message in Firestore to show that it has been analyzed
+      // Update the message in Firestore to show that it has been analyzed and store meal ID
       const msgRef = doc(firestore, 'users', user.uid, 'chatSessions', activeSessionId, 'messages', messageId);
       await updateDoc(msgRef, {
-        imageAnalysisResult: result.healthAssessment.short[0]
+        imageAnalysisResult: result.healthAssessment.short[0],
+        mealId: mealData.id
       });
 
       toast({
@@ -288,6 +289,24 @@ function ChatInterface() {
     } finally {
       setIsAnalyzingGenerated(false);
     }
+  };
+
+  const handleViewFullReport = (message: any) => {
+    // Check if the meal still exists in the local history
+    const meal = meals.find(m => m.id === message.mealId || m.image === message.imageUrl);
+    
+    if (!meal) {
+      toast({
+        title: "Report Unavailable",
+        description: "This meal analysis is no longer accessible or has been deleted from your dashboard.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Set the meal as active and navigate
+    setLastMeal(meal);
+    router.push('/meal-analysis');
   };
 
   const handleGenerateImage = async () => {
@@ -494,7 +513,7 @@ function ChatInterface() {
                             {msg.imageAnalysisResult ? (
                               <Button 
                                 size="sm" 
-                                onClick={() => router.push('/meal-analysis')}
+                                onClick={() => handleViewFullReport(msg)}
                                 className="rounded-xl font-bold bg-primary shadow-lg shadow-primary/25 gap-2"
                               >
                                 <LayoutDashboard className="h-4 w-4" />

@@ -1,0 +1,195 @@
+/**
+ * Your Fitness Buddy - Firestore Security Rules
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model where private data is isolated under 
+ * user-specific paths (/users/{userId}). Public content like quizzes and vouchers are globally 
+ * readable but restricted for writes.
+ *
+ * Data Structure:
+ * - Private Data: Nested under /users/{userId} (Sessions, Messages, Attempts, Points, Transactions).
+ * - Public Data: Top-level collections (/quizzes, /vouchers) and their subcollections.
+ *
+ * Key Security Decisions:
+ * - Ownership is enforced by matching the {userId} path wildcard with request.auth.uid.
+ * - Authorization Independence: Relational IDs (userId, sessionId, etc.) are denormalized 
+ *   into documents. Rules verify these fields match the path wildcards to prevent data injection 
+ *   and ensure path-field consistency.
+ * - Prototyping Mode: Schema validation (types, optional fields) is omitted to allow 
+ *   rapid iteration, while relational integrity for ownership is strictly enforced.
+ * - List operations are secured by path-based ownership; listing users is disallowed.
+ *
+ * Denormalization for Authorization:
+ * Fields like 'userId' and parent IDs (e.g., 'sessionId') are expected on documents to 
+ * allow for fast, non-lookup security checks.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the user is authenticated. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks ownership and ensures the document exists for state changes. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** @description Enforces that a field's value does not change during an update. */
+    function isImmutable(field) {
+      return request.resource.data[field] == resource.data[field];
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the User profile. Users can only manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) if auth.uid matches {userId}.
+     * @deny (get) if auth.uid does not match {userId}.
+     * @principle Self-creation and ownership-based access.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && isImmutable('id');
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Individual chat sessions initiated by a user.
+       * @path /users/{userId}/chatSessions/{sessionId}
+       * @allow (create) if document 'userId' matches the path and auth.uid.
+       * @deny (list) if requesting a userId other than the authenticated user.
+       * @principle Ownership enforced via path-to-field consistency.
+       */
+      match /chatSessions/{sessionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.id == sessionId;
+        allow update: if isExistingOwner(userId) && isImmutable('userId') && isImmutable('id');
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Messages within a chat session.
+         * @path /users/{userId}/chatSessions/{sessionId}/messages/{messageId}
+         * @allow (create) if userId and sessionId in data match the path wildcards.
+         * @deny (update) if trying to move a message to a different session.
+         * @principle Deeply nested ownership verification using denormalized IDs.
+         */
+        match /messages/{messageId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.sessionId == sessionId && request.resource.data.id == messageId;
+          allow update: if isExistingOwner(userId) && isImmutable('userId') && isImmutable('sessionId') && isImmutable('id');
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+
+      /**
+       * @description Records of user quiz attempts.
+       * @path /users/{userId}/quizAttempts/{attemptId}
+       * @allow (create) if auth.uid matches {userId}.
+       * @principle Ownership-based access to performance history.
+       */
+      match /quizAttempts/{attemptId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.id == attemptId;
+        allow update: if isExistingOwner(userId) && isImmutable('userId') && isImmutable('id');
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Specific answers within a quiz attempt.
+         * @path /users/{userId}/quizAttempts/{attemptId}/answers/{answerId}
+         * @principle Relational integrity between answer, attempt, and user.
+         */
+        match /answers/{answerId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.attemptId == attemptId && request.resource.data.id == answerId;
+          allow update: if isExistingOwner(userId) && isImmutable('userId') && isImmutable('attemptId') && isImmutable('id');
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+
+      /**
+       * @description User's total point balance.
+       * @path /users/{userId}/userPoints
+       * @principle Strict ownership for financial/point-based data.
+       */
+      match /userPoints/{pointDoc} {
+        // Note: The structure describes this as a single document where ID is {userId}
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.id == userId;
+        allow update: if isExistingOwner(userId) && isImmutable('userId') && isImmutable('id');
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Audit trail of point transactions.
+       * @path /users/{userId}/pointTransactions/{transactionId}
+       * @principle Transactional history is read-only for history, create-only for new events.
+       */
+      match /pointTransactions/{transactionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.id == transactionId;
+        allow update, delete: if false; // Transactions should generally be immutable audits.
+      }
+
+      /**
+       * @description Vouchers redeemed by the user.
+       * @path /users/{userId}/userVouchers/{userVoucherId}
+       * @principle Ownership of redeemed benefits.
+       */
+      match /userVouchers/{userVoucherId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId && request.resource.data.id == userVoucherId;
+        allow update: if isExistingOwner(userId) && isImmutable('userId') && isImmutable('id');
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Public quiz definitions.
+     * @path /quizzes/{quizId}
+     * @allow (get) for any user.
+     * @deny (create) because ownership fields are missing in the schema.
+     * @principle Public consumption with restricted management.
+     */
+    match /quizzes/{quizId} {
+      allow get, list: if true;
+      // CRITICAL: Cannot implement owner-only writes. The 'Quiz' entity is missing an 'ownerId' or 'authorId' field.
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+
+      match /questions/{questionId} {
+        allow get, list: if true;
+        allow create, update, delete: if false; // TODO: Management rules required.
+
+        match /answerOptions/{optionId} {
+          allow get, list: if true;
+          allow create, update, delete: if false; // TODO: Management rules required.
+        }
+      }
+    }
+
+    /**
+     * @description Publicly available vouchers in the shop.
+     * @path /vouchers/{voucherId}
+     * @allow (list) for all users to browse the shop.
+     * @deny (write) until administrative ownership is defined.
+     * @principle Public read-only shop catalog.
+     */
+    match /vouchers/{voucherId} {
+      allow get, list: if true;
+      // CRITICAL: Cannot implement owner-only writes. The 'Voucher' entity is missing an 'ownerId' or 'authorId' field.
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+  }
+}

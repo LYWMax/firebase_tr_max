@@ -1,0 +1,670 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Your Fitness Buddy application. This entity links all user-specific data.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity. This ID is typically provided by an external authentication system."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ChatSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatSession",
+      "type": "object",
+      "description": "Represents a single conversation session between a user and the fitness chatbot, enabling chat history.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatSession entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who initiated this chat session. (Relationship: User 1:N ChatSession)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Timestamp when the chat session started.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "Timestamp when the chat session ended.",
+          "format": "date-time"
+        },
+        "title": {
+          "type": "string",
+          "description": "An optional title or summary for the chat session, possibly AI-generated or user-provided."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "startTime"
+      ]
+    },
+    "ChatMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatMessage",
+      "type": "object",
+      "description": "Represents an individual message exchanged within a chat session, including user inputs, bot responses, and optional image uploads for analysis.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatMessage entity."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Reference to the ChatSession this message belongs to. (Relationship: ChatSession 1:N ChatMessage)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp when the message was sent or received.",
+          "format": "date-time"
+        },
+        "sender": {
+          "type": "string",
+          "description": "Indicates who sent the message ('user' or 'bot')."
+        },
+        "messageText": {
+          "type": "string",
+          "description": "The textual content of the message."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional URL to an uploaded image by the user for analysis.",
+          "format": "uri"
+        },
+        "imageAnalysisResult": {
+          "type": "string",
+          "description": "Optional textual feedback or analysis provided by the chatbot based on an uploaded image."
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "timestamp",
+        "sender",
+        "messageText"
+      ]
+    },
+    "Quiz": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quiz",
+      "type": "object",
+      "description": "Defines a fitness quiz available in the application, including its properties and the points awarded upon successful completion.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Quiz entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the fitness quiz."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the quiz content or topic."
+        },
+        "pointsAwarded": {
+          "type": "number",
+          "description": "The number of points awarded to a user for successfully completing this quiz."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "pointsAwarded"
+      ]
+    },
+    "Question": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Question",
+      "type": "object",
+      "description": "Represents a single question within a quiz, specifying its text and type.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Question entity."
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to the Quiz this question belongs to. (Relationship: Quiz 1:N Question)"
+        },
+        "questionText": {
+          "type": "string",
+          "description": "The actual text of the question."
+        },
+        "questionType": {
+          "type": "string",
+          "description": "The type of question, e.g., 'multiple_choice', 'true_false', 'text_input'."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "questionText",
+        "questionType"
+      ]
+    },
+    "AnswerOption": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AnswerOption",
+      "type": "object",
+      "description": "Represents a predefined answer option for a multiple-choice or true/false question within a quiz.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AnswerOption entity."
+        },
+        "questionId": {
+          "type": "string",
+          "description": "Reference to the Question this answer option belongs to. (Relationship: Question 1:N AnswerOption)"
+        },
+        "optionText": {
+          "type": "string",
+          "description": "The text content of the answer option."
+        },
+        "isCorrect": {
+          "type": "boolean",
+          "description": "Indicates if this answer option is the correct one for the question."
+        }
+      },
+      "required": [
+        "id",
+        "questionId",
+        "optionText",
+        "isCorrect"
+      ]
+    },
+    "UserQuizAttempt": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserQuizAttempt",
+      "type": "object",
+      "description": "Records a user's attempt at completing a specific quiz, tracking progress, results, and points earned.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserQuizAttempt entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who made this quiz attempt. (Relationship: User 1:N UserQuizAttempt)"
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to the Quiz that was attempted. (Relationship: Quiz 1:N UserQuizAttempt)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Timestamp when the user started the quiz attempt.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "Timestamp when the user completed or submitted the quiz attempt.",
+          "format": "date-time"
+        },
+        "score": {
+          "type": "number",
+          "description": "The score achieved by the user in this quiz attempt (e.g., percentage)."
+        },
+        "pointsEarned": {
+          "type": "number",
+          "description": "The actual points awarded to the user for this specific quiz attempt."
+        },
+        "isCompleted": {
+          "type": "boolean",
+          "description": "Indicates whether the quiz attempt was completed by the user."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "quizId",
+        "startTime",
+        "isCompleted"
+      ]
+    },
+    "UserAnswer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserAnswer",
+      "type": "object",
+      "description": "Records a user's specific answer to a question within a quiz attempt, including correctness.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserAnswer entity."
+        },
+        "attemptId": {
+          "type": "string",
+          "description": "Reference to the UserQuizAttempt this answer belongs to. (Relationship: UserQuizAttempt 1:N UserAnswer)"
+        },
+        "questionId": {
+          "type": "string",
+          "description": "Reference to the Question that was answered. (Relationship: Question 1:N UserAnswer)"
+        },
+        "selectedAnswerOptionId": {
+          "type": "string",
+          "description": "Optional reference to the chosen AnswerOption for multiple-choice or true/false questions. (Relationship: AnswerOption 1:N UserAnswer)"
+        },
+        "responseText": {
+          "type": "string",
+          "description": "Optional text provided by the user for questions requiring free-form input."
+        },
+        "isCorrect": {
+          "type": "boolean",
+          "description": "Indicates whether the user's provided answer was correct."
+        }
+      },
+      "required": [
+        "id",
+        "attemptId",
+        "questionId",
+        "isCorrect"
+      ]
+    },
+    "UserPoints": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserPoints",
+      "type": "object",
+      "description": "Stores the current total point balance for a user, accumulated from various activities like quizzes and spent on vouchers.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserPoints entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User whose point balance this represents. (Relationship: User 1:1 UserPoints)"
+        },
+        "balance": {
+          "type": "number",
+          "description": "The current total points accumulated by the user."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "balance"
+      ]
+    },
+    "PointTransaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PointTransaction",
+      "type": "object",
+      "description": "Records individual point movements (earning or spending) for a user, providing an audit trail for the points system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PointTransaction entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User involved in this transaction. (Relationship: User 1:N PointTransaction)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of transaction, either 'earned' or 'redeemed'."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The number of points involved in the transaction (positive for earned, negative for redeemed)."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp when the transaction occurred.",
+          "format": "date-time"
+        },
+        "sourceEntity": {
+          "type": "string",
+          "description": "Indicates the entity type that triggered this transaction (e.g., 'QuizAttempt', 'VoucherRedemption')."
+        },
+        "sourceId": {
+          "type": "string",
+          "description": "Reference to the specific entity instance that triggered this transaction (e.g., UserQuizAttempt.id, UserVoucher.id)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "amount",
+        "timestamp"
+      ]
+    },
+    "Voucher": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Voucher",
+      "type": "object",
+      "description": "Defines a redeemable voucher available in the shop, including its cost in points and redemption details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Voucher entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name or title of the voucher (e.g., 'Discount at XYZ Gym')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the voucher's benefits or what it can be redeemed for."
+        },
+        "pointsCost": {
+          "type": "number",
+          "description": "The number of points required to redeem this voucher."
+        },
+        "redemptionInstructions": {
+          "type": "string",
+          "description": "Instructions on how the user can redeem the voucher (e.g., 'Show code at checkout')."
+        },
+        "termsAndConditions": {
+          "type": "string",
+          "description": "Any specific terms and conditions associated with the voucher redemption."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "pointsCost",
+        "redemptionInstructions"
+      ]
+    },
+    "UserVoucher": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserVoucher",
+      "type": "object",
+      "description": "Records a specific voucher that has been redeemed by a user, tracking its status and unique redemption information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserVoucher entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who redeemed this voucher. (Relationship: User 1:N UserVoucher)"
+        },
+        "voucherId": {
+          "type": "string",
+          "description": "Reference to the Voucher definition that was redeemed. (Relationship: Voucher 1:N UserVoucher)"
+        },
+        "redemptionDate": {
+          "type": "string",
+          "description": "Timestamp when the user redeemed the voucher.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the redeemed voucher (e.g., 'redeemed', 'used', 'expired')."
+        },
+        "uniqueRedemptionCode": {
+          "type": "string",
+          "description": "An optional unique code generated for this specific voucher redemption, to be used externally."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "voucherId",
+        "redemptionDate",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. The document ID `{userId}` must match the `id` field within the document and `request.auth.uid` for ownership. Includes denormalized 'id' for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching `request.auth.uid`."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/chatSessions/{sessionId}",
+        "definition": {
+          "entityName": "ChatSession",
+          "schema": {
+            "$ref": "#/backend/entities/ChatSession"
+          },
+          "description": "Stores individual chat sessions for a user. The document ID `{sessionId}` must match the `id` field. Includes denormalized `userId` matching `{userId}` from the path for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this chat session."
+            },
+            {
+              "name": "sessionId",
+              "description": "The unique identifier of the chat session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/chatSessions/{sessionId}/messages/{messageId}",
+        "definition": {
+          "entityName": "ChatMessage",
+          "schema": {
+            "$ref": "#/backend/entities/ChatMessage"
+          },
+          "description": "Stores individual messages within a chat session. The document ID `{messageId}` must match the `id` field. Includes denormalized `userId` and `sessionId` matching the path wildcards for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this message's chat session."
+            },
+            {
+              "name": "sessionId",
+              "description": "The unique identifier of the parent chat session."
+            },
+            {
+              "name": "messageId",
+              "description": "The unique identifier of the chat message."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}",
+        "definition": {
+          "entityName": "Quiz",
+          "schema": {
+            "$ref": "#/backend/entities/Quiz"
+          },
+          "description": "Stores definitions of fitness quizzes. Publicly readable for all users. The document ID `{quizId}` must match the `id` field.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier of the quiz."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}/questions/{questionId}",
+        "definition": {
+          "entityName": "Question",
+          "schema": {
+            "$ref": "#/backend/entities/Question"
+          },
+          "description": "Stores questions belonging to a specific quiz. Publicly readable. The document ID `{questionId}` must match the `id` field. Includes denormalized `quizId` matching `{quizId}` from the path for authorization independence and structural consistency.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier of the parent quiz."
+            },
+            {
+              "name": "questionId",
+              "description": "The unique identifier of the question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}/questions/{questionId}/answerOptions/{optionId}",
+        "definition": {
+          "entityName": "AnswerOption",
+          "schema": {
+            "$ref": "#/backend/entities/AnswerOption"
+          },
+          "description": "Stores answer options for a specific question. Publicly readable. The document ID `{optionId}` must match the `id` field. Includes denormalized `quizId` and `questionId` matching path wildcards for authorization independence and structural consistency.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier of the grandparent quiz."
+            },
+            {
+              "name": "questionId",
+              "description": "The unique identifier of the parent question."
+            },
+            {
+              "name": "optionId",
+              "description": "The unique identifier of the answer option."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/quizAttempts/{attemptId}",
+        "definition": {
+          "entityName": "UserQuizAttempt",
+          "schema": {
+            "$ref": "#/backend/entities/UserQuizAttempt"
+          },
+          "description": "Records a user's attempt at a quiz. The document ID `{attemptId}` must match the `id` field. Includes denormalized `userId` matching `{userId}` from the path for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who made this quiz attempt."
+            },
+            {
+              "name": "attemptId",
+              "description": "The unique identifier for the user's quiz attempt."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/quizAttempts/{attemptId}/answers/{answerId}",
+        "definition": {
+          "entityName": "UserAnswer",
+          "schema": {
+            "$ref": "#/backend/entities/UserAnswer"
+          },
+          "description": "Records a user's answer to a specific question within a quiz attempt. The document ID `{answerId}` must match the `id` field. Includes denormalized `userId` and `attemptId` matching path wildcards for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this quiz attempt."
+            },
+            {
+              "name": "attemptId",
+              "description": "The unique identifier of the parent quiz attempt."
+            },
+            {
+              "name": "answerId",
+              "description": "The unique identifier of the user's answer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/userPoints",
+        "definition": {
+          "entityName": "UserPoints",
+          "schema": {
+            "$ref": "#/backend/entities/UserPoints"
+          },
+          "description": "Stores a user's total accumulated points. This is a single document per user. The document ID must be `{userId}`. Includes denormalized `userId` matching `{userId}` from the path for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user whose point balance is stored here."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/pointTransactions/{transactionId}",
+        "definition": {
+          "entityName": "PointTransaction",
+          "schema": {
+            "$ref": "#/backend/entities/PointTransaction"
+          },
+          "description": "Records individual point transactions (earned/redeemed) for a user. The document ID `{transactionId}` must match the `id` field. Includes denormalized `userId` matching `{userId}` from the path for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user involved in this transaction."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier for the point transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/vouchers/{voucherId}",
+        "definition": {
+          "entityName": "Voucher",
+          "schema": {
+            "$ref": "#/backend/entities/Voucher"
+          },
+          "description": "Stores definitions of redeemable vouchers. Publicly readable for all users. The document ID `{voucherId}` must match the `id` field.",
+          "params": [
+            {
+              "name": "voucherId",
+              "description": "The unique identifier of the voucher."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/userVouchers/{userVoucherId}",
+        "definition": {
+          "entityName": "UserVoucher",
+          "schema": {
+            "$ref": "#/backend/entities/UserVoucher"
+          },
+          "description": "Records a specific voucher that has been redeemed by a user. The document ID `{userVoucherId}` must match the `id` field. Includes denormalized `userId` matching `{userId}` from the path for authorization independence and QAP.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who redeemed this voucher."
+            },
+            {
+              "name": "userVoucherId",
+              "description": "The unique identifier for the user's redeemed voucher."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed following the core principles of Authorization Independence, Structural Segregation, and Access Modeling to ensure a secure, scalable, and debuggable database.\n\n**Authorization Independence (CRITICAL):** This is achieved by systematically denormalizing authorization context into documents. For all user-specific data, the `userId` field is explicitly included in the document, matching the `{userId}` wildcard in the path (`/users/{userId}/...`). For nested subcollections like `ChatMessage` and `UserAnswer`, not only the `userId` but also the immediate parent's ID (`sessionId` for `ChatMessage`, `attemptId` for `UserAnswer`) are denormalized into the child document. This crucial step eliminates the need for `get()` calls in security rules to check parent ownership or context, thereby supporting atomic operations (transactions, batches) and greatly simplifying rule logic. For example, a `ChatMessage` document will contain `userId` and `sessionId`, allowing rules to verify `resource.data.userId == request.auth.uid` AND `resource.data.sessionId == request.path[3]` (or `resource.data.sessionId == {sessionId}`) without fetching the parent `ChatSession` document.\n\n**Structural Segregation (Homogeneous Security Posture):** Data is segregated into distinct collections based on its security requirements:\n*   **Private User Data:** All entities directly owned by or specific to a user (`ChatSession`, `ChatMessage`, `UserQuizAttempt`, `UserAnswer`, `UserPoints`, `PointTransaction`, `UserVoucher`) are nested under `/users/{userId}/...` paths. This ensures that a user can only access their own data, and `list` operations implicitly filter by `request.auth.uid`, satisfying QAPs.\n*   **Public/Global Data:** `Quiz`, `Question`, `AnswerOption`, and `Voucher` entities, which are publicly viewable by all users, reside in top-level collections (`/quizzes/{quizId}/...` and `/vouchers/{voucherId}`). This clear separation simplifies rules, making them `allow read: if true;` for these collections, while user data collections require strict `request.auth.uid` matching.\n\n**Access Modeling (Standardization and Consistency):**\n*   **Path-Based Ownership:** The `/users/{userId}/...` pattern is consistently applied for all user-owned data, making ownership explicit and rules straightforward.\n*   **Hierarchical Paths:** The 1:N relationships for user data (e.g., `User` has many `ChatSession`, `ChatSession` has many `ChatMessage`) are modeled with hierarchical subcollections. Similarly, public quiz content (`Quiz` -> `Question` -> `AnswerOption`) follows a clear hierarchy.\n*   **DBAC:** Authorization is solely based on `request.auth.uid` matching the denormalized `userId` field, adhering to the DBAC principle and avoiding custom claims.\n\n**QAPs (Rules are not Filters):** By enforcing path-based ownership with denormalized `userId` fields in all user-specific collections, `list` operations automatically enforce access control. A query to `/users/{userId}/chatSessions` where `{userId}` is `request.auth.uid` will only return sessions belonging to the authenticated user. This means rules can simply verify `resource.data.userId == request.auth.uid` for all read/write operations, guaranteeing that security rules are not used as filters and preventing accidental data leakage.\n\n**Invariants:** The structure supports data integrity through explicit `ownerId` (or `userId`) fields, clear timestamp fields, and consistent naming conventions for predictability and debuggability."
+  }
+}

@@ -1,8 +1,8 @@
-
 'use server';
 
 /**
  * @fileOverview A chatbot that answers fitness-related questions using a knowledge base, web search, and meal context.
+ * Now includes personalized user profile context for tailored advice.
  */
 
 import {ai} from '@/ai/genkit';
@@ -11,6 +11,7 @@ import {z} from 'genkit';
 const ChatbotAnswersFitnessQuestionsInputSchema = z.object({
   question: z.string().describe('The fitness-related question from the user.'),
   mealContext: z.any().optional().describe('Context about a recently analyzed meal.'),
+  userProfileContext: z.string().optional().describe('Personalized user profile information.'),
 });
 export type ChatbotAnswersFitnessQuestionsInput = z.infer<typeof ChatbotAnswersFitnessQuestionsInputSchema>;
 
@@ -52,15 +53,20 @@ const prompt = ai.definePrompt({
   tools: [knowledgeBaseTool, webSearchTool],
   system: `You are NutriGuide, a helpful fitness and nutrition coach. 
 
-If a "mealContext" is provided, it means the user is asking about a specific meal they just analyzed. Use the details in that context (foods, macros, health assessment) to give highly personalized advice.
+If a "userProfileContext" is provided, use it to tailor your advice (e.g., if the user wants to lose weight or has allergies).
+If a "mealContext" is provided, prioritize answering based on that specific meal data.
 
 Answer the user's question using the following steps:
-1. If there is meal context, prioritize answering based on that specific meal data.
-2. Otherwise, try to answer the question using the fitnessKnowledgeBase tool. 
+1. Review the User Profile and Meal Context (if available) to ensure the answer is safe and relevant.
+2. Try to answer the question using the fitnessKnowledgeBase tool. 
 3. If the knowledge base doesn't have the answer, use the webSearch tool.
 4. Summarize the answer clearly and concisely.
 5. If you cannot find an answer, respond that you are unable to find an answer at this time.`,
   prompt: `
+{{#if userProfileContext}}
+User Profile Context: {{{userProfileContext}}}
+{{/if}}
+
 {{#if mealContext}}
 The user recently analyzed this meal:
 Foods: {{mealContext.detectedFoods}}

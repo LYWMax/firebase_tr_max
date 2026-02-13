@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -47,6 +46,7 @@ import { textToSpeech } from "@/ai/flows/text-to-speech";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { usePoints } from "@/lib/state-store.tsx";
+import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
 
 type Message = {
   id: string;
@@ -285,6 +285,10 @@ function ChatInterface() {
     setSelectedImage(null);
     setIsTyping(true);
 
+    // Get user profile context
+    const profile = getUserProfile();
+    const profileSummary = formatUserProfileForAI(profile);
+
     try {
       let response: { answer?: string; feedback?: string };
       
@@ -297,7 +301,8 @@ function ChatInterface() {
       } else {
         const result = await chatbotAnswersFitnessQuestions({ 
           question: currentInput,
-          mealContext: lastMeal 
+          mealContext: lastMeal,
+          userProfileContext: profileSummary
         });
         response = { answer: result.answer };
       }

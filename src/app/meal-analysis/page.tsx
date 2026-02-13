@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -25,6 +24,7 @@ import { analyzeMeal, type AnalyzeMealOutput } from "@/ai/flows/analyze-meal-flo
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { usePoints } from "@/lib/state-store.tsx";
+import { getUserProfile, formatUserProfileForAI } from "@/lib/user-profile";
 
 type ProcessingStep = {
   id: number;
@@ -83,8 +83,15 @@ export default function MealAnalysisPage() {
     setIsAnalyzing(true);
     setActiveStep(1);
 
+    // Get personalized profile context
+    const profile = getUserProfile();
+    const profileSummary = formatUserProfileForAI(profile);
+
     try {
-      const data = await analyzeMeal({ photoDataUri: image });
+      const data = await analyzeMeal({ 
+        photoDataUri: image,
+        userProfileContext: profileSummary
+      });
       setResult(data);
       // Save to global context
       setLastMeal({

@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview A specialized AI agent for detailed meal analysis and nutritional evaluation.
- * Now includes dynamic educational quiz generation based on the analysis.
+ * Now includes personalized user profile context to tailor the assessment and educational quiz.
  *
  * - analyzeMeal - A function that handles the meal analysis process.
  * - AnalyzeMealInput - The input type for the analyzeMeal function.
@@ -17,6 +17,7 @@ const AnalyzeMealInputSchema = z.object({
     .describe(
       "A photo of a meal, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+  userProfileContext: z.string().optional().describe('Personalized user profile information.'),
 });
 export type AnalyzeMealInput = z.infer<typeof AnalyzeMealInputSchema>;
 
@@ -51,10 +52,15 @@ const prompt = ai.definePrompt({
   output: {schema: AnalyzeMealOutputSchema},
   prompt: `You are an expert nutritionist and fitness coach. Analyze the provided meal photo and provide a structured nutritional breakdown.
 
+{{#if userProfileContext}}
+User Context: {{{userProfileContext}}}
+Use this context (goals, activity, diet, allergies) to make your assessment and recommendations highly personal. For example, if they want to gain muscle, focus on protein. If they have an allergy, check for it.
+{{/if}}
+
 Be precise in identifying food items. Estimate the macro balance (Carbs, Protein, Vegetables) based on visual portions.
 Provide a clear, helpful health assessment and suggest 2-3 specific "Recommended Actions".
 
-Finally, generate a personalized "Educational Quiz" with 2-3 questions. The quiz questions MUST be directly related to the findings of this specific meal (e.g., if the meal is high in carbs but low in fiber, ask about that balance).
+Finally, generate a personalized "Educational Quiz" with 2-3 questions. The quiz questions MUST be directly related to the findings of this specific meal.
 
 Photo: {{media url=photoDataUri}}`,
 });

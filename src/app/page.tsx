@@ -3,14 +3,14 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase, UserCheck, UserPlus, Info, TrendingUp } from "lucide-react";
+import { Trophy, MessageSquare, ShoppingBag, Camera, ChevronRight, Zap, Dumbbell, Utensils, Briefcase, UserCheck, UserPlus, Info, TrendingUp, Sparkles, AudioLines } from "lucide-react";
 import Link from "next/link";
 import { usePoints } from "@/lib/state-store.tsx";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export default function Home() {
-  const { points, vouchers, userProfile, meals } = usePoints();
+  const { points, userProfile, meals } = usePoints();
 
   const isCoreComplete = userProfile.goal && userProfile.activityLevel;
   const isStatsComplete = userProfile.height && userProfile.weight;
@@ -27,7 +27,7 @@ export default function Home() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-8 animate-in fade-in duration-500 pb-12">
       <header className="bg-primary rounded-3xl p-8 text-primary-foreground relative overflow-hidden shadow-lg">
         <div className="relative z-10 max-w-2xl">
           <div className="flex items-center gap-3 mb-4">
@@ -163,6 +163,31 @@ export default function Home() {
             </div>
             <span className="text-sm font-medium">Rewards Shop</span>
           </Link>
+        </div>
+      </section>
+
+      <section className="pt-8 text-center border-t border-primary/10">
+        <div className="flex flex-col items-center gap-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Intelligence Powered By</p>
+          <div className="flex flex-wrap justify-center gap-6 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-blue-100 rounded-lg text-blue-600">
+                <Badge variant="outline" className="border-blue-200">Gemini 2.5 Flash</Badge>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-purple-100 rounded-lg text-purple-600">
+                <Sparkles className="h-4 w-4" />
+                <span className="text-xs font-bold">Imagen 4</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-orange-100 rounded-lg text-orange-600">
+                <AudioLines className="h-4 w-4" />
+                <span className="text-xs font-bold">Flash TTS</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
